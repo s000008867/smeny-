@@ -2571,7 +2571,7 @@ window.LOOK = (function(){
       if(tab==="money"){ renderMoney(); renderGoal(); renderPays(); }
       else if(tab==="stat"){ renderStat(); }
       
-      else if(tab==="set"){ renderLook(); renderCustom(); renderRepeat(); renderSet(); }
+      else if(tab==="set"){ renderLook(); renderRepeat(); renderSet(); }
     }catch(e){ console.error(e); }
   }
   // Соседние вкладки обновляем «в фоне» по одной, маленькими кусочками — чтобы не тормозить следующее нажатие.
@@ -3174,7 +3174,6 @@ window.LOOK = (function(){
   $("tourOpen").onclick = openTour;
 
   // ======== Дизайн: своя тема, тепловая карта, сезонные эффекты ========
-  function renderCustom(){}   // «Своя тема» убрана
   // Тепловая карта: смены подсвечены по баллам
   var heatOn=false; try{ heatOn = localStorage.getItem("salary:heat")==="1"; }catch(e){}
   function applyHeat(){
@@ -3395,7 +3394,6 @@ window.LOOK = (function(){
   const advFor = (y,m) => SC.advance(calcData(), y, m);
   const salFor = (y,m) => SC.salary(calcData(), y, m, nowParts());
   // Выплата в выходной или праздник переносится на ближайший рабочий день раньше (ст. 136 ТК РФ)
-  const HOLI = SC.HOLI;
   function payDay(d){ const r=SC.payDay(d.getFullYear(), d.getMonth(), d.getDate()); return new Date(r.y, r.m, r.d); }
   function payEvents(fromIdx, n){
     const P=payCfg(), out=[];
