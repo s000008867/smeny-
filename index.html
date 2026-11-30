@@ -1555,7 +1555,7 @@ window.LOOK = (function(){
   const dayz = n => plural(n,"день","дня","дней");
   const key = (y,m) => y+"-"+String(m+1).padStart(2,"0");
 
-  const now = new Date();
+  let now = new Date();   // «сегодня»; после полуночи обновляется в rollDay(), если приложение не закрывали
   const bootAt = (window.performance && performance.now()) || 0;
   let splashGone=false;
   function hideSplash(){
@@ -2557,9 +2557,20 @@ window.LOOK = (function(){
   }
   let refreshT=null;
   const refreshSoon = (ms) => { clearTimeout(refreshT); refreshT = setTimeout(refreshPane, ms || 80); };
-  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshSoon(120); });
-  window.addEventListener("pageshow", ()=>refreshSoon(120));
-  try{ if(tg && tg.onEvent){ tg.onEvent("activated", ()=>refreshSoon(120)); tg.onEvent("viewportChanged", e=>{ if(!e || e.isStateStable) refreshSoon(80); }); } }catch(e){}
+  // Наступил новый день, а приложение не закрывали (висело в фоне): переходим на новое «сегодня».
+  // Иначе карточка «Сегодня», календарь и «Внести баллы» оставались на вчерашней дате.
+  function rollDay(){
+    const n=new Date(); if(n.toDateString()===now.toDateString()) return;
+    const wasCur = view.y===now.getFullYear() && view.m===now.getMonth(), ptCur = ptView && ptView.y===now.getFullYear() && ptView.m===now.getMonth();
+    now = n;
+    if(wasCur) view = {y:n.getFullYear(), m:n.getMonth()};
+    if(ptCur) ptView = {y:n.getFullYear(), m:n.getMonth()};
+    repDate = null; try{ render(); }catch(e){}
+  }
+  setInterval(()=>{ if(!document.hidden) rollDay(); }, 60e3);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ rollDay(); refreshSoon(120); } });
+  window.addEventListener("pageshow", ()=>{ rollDay(); refreshSoon(120); });
+  try{ if(tg && tg.onEvent){ tg.onEvent("activated", ()=>{ rollDay(); refreshSoon(120); }); tg.onEvent("viewportChanged", e=>{ if(!e || e.isStateStable) refreshSoon(80); }); } }catch(e){}
   // Высота экрана приложения (в Telegram — без клавиатуры)
   function setAppH(){ const h=(tg && tg.viewportStableHeight) ? tg.viewportStableHeight : window.innerHeight; document.documentElement.style.setProperty("--app-h", h+"px"); }
   setAppH(); window.addEventListener("resize", setAppH); try{ if(tg && tg.onEvent) tg.onEvent("viewportChanged", setAppH); }catch(e){}

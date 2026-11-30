@@ -60,6 +60,19 @@ const check = (ok, msg) => { if (!ok) fail.push(msg); console.log((ok ? "✓ " :
   }
   check(true, "все " + tabs + " вкладок переключены");
 
+  // 4. Полночь, приложение не закрывали: «сегодня» переходит на новый день сам
+  {
+    const p2 = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Moscow" });
+    p2.on("pageerror", e => errors.push(e.message));
+    await p2.clock.install({ time: new Date("2026-11-30T23:58:00+03:00") });
+    await p2.goto(url);
+    await p2.clock.runFor(3000);
+    await p2.clock.runFor(5 * 60 * 1000);
+    const t = await p2.evaluate(() => (document.querySelector("#grid .today .d") || document.querySelector("#grid .today") || {}).textContent || "");
+    check(/^1\D?/.test(t.trim()), "после полуночи «сегодня» — 1 декабря (было: " + t.trim() + ")");
+    await p2.close();
+  }
+
   check(errors.length === 0, "ошибок в скриптах нет" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
   await browser.close();
   server.close();
