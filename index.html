@@ -1765,7 +1765,7 @@ window.LOOK = (function(){
     }
     const box = $("fxBars"); box.textContent = "";
     const max = Math.max(settings.maxPts||24, ...vals) * 1.1;
-    vals.forEach(v=>{ const b=document.createElement("i"); b.style.height = Math.round(v/max*100)+"%"; b.style.background = v>=(settings.maxPts||24) ? "var(--accent)" : "var(--ink)"; b.title = v+" баллов"; box.appendChild(b); });
+    vals.forEach(v=>{ const b=document.createElement("i"); b.style.height = Math.round(v/max*100)+"%"; b.style.background = v>=(settings.maxPts||24) ? "var(--accent)" : "var(--ink)"; b.title = v+" "+pW(v); box.appendChild(b); });
     box.closest(".fx-chart").classList.toggle("fx-empty", !vals.length);
   }
   // Две плитки рядом с бирюзовой карточкой: берут уже посчитанные числа из плиток периода и «Заработано»
@@ -1806,7 +1806,7 @@ window.LOOK = (function(){
       if(t) b.dataset.t = t;
       b.dataset.d = d;
       const isToday = y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate();
-      b.setAttribute("aria-label", d+" "+GEN[m]+(isToday?", сегодня":"")+(t?", "+T[t].name.toLowerCase():"")+(p!=null?", "+p+" баллов":""));
+      b.setAttribute("aria-label", d+" "+GEN[m]+(isToday?", сегодня":"")+(t?", "+T[t].name.toLowerCase():"")+(p!=null?", "+p+" "+pW(p):""));
       if(isToday) b.setAttribute("aria-current","date");
       b.innerHTML = '<span class="d num">'+d+'</span>' + (p!=null
         ? '<span class="mark pts num lv-'+level(p)+'">'+p+'</span>'
@@ -1860,7 +1860,7 @@ window.LOOK = (function(){
     const N=settings.maxPts, L=c.list;
     const above=L.filter(x=>x.p>N), eq=L.filter(x=>x.p===N), below=L.filter(x=>x.p<N);
     $("cAbove").textContent=above.length; $("cEq").textContent=eq.length; $("cBelow").textContent=below.length;
-    const avg = a => a.length ? "≈ "+Math.round(a.reduce((s,x)=>s+x.p,0)/a.length)+" баллов" : "—";
+    const avg = a => { if(!a.length) return "—"; const r=Math.round(a.reduce((s,x)=>s+x.p,0)/a.length); return "≈ "+r+" "+pW(r); };
     $("avgAbove").textContent=avg(above); $("avgBelow").textContent=avg(below);
     const lab = x => x.d+" "+GEN[x.mo].slice(0,3)+" — "+x.p;
     const sorted=[...L].sort((a,b)=>b.p-a.p);
@@ -1874,8 +1874,8 @@ window.LOOK = (function(){
       c.children[2].textContent=(diff>0?"+":"")+diff;
       el.appendChild(c); }); };
     $("gAboveBox").hidden=!above.length; $("gBelowBox").hidden=!below.length;
-    $("gAboveH").textContent="Выше нормы ("+N+"): +"+above.reduce((s,x)=>s+x.p-N,0)+" баллов сверх";
-    $("gBelowH").textContent="Ниже нормы: не хватило "+below.reduce((s,x)=>s+N-x.p,0)+" баллов";
+    $("gAboveH").textContent="Выше нормы ("+N+"): +"+(v=>v+" "+pW(v))(above.reduce((s,x)=>s+x.p-N,0))+" сверх";
+    $("gBelowH").textContent="Ниже нормы: не хватило "+(v=>v+" "+pW(v))(below.reduce((s,x)=>s+N-x.p,0));
     chips($("gAbove"), above); chips($("gBelow"), below);
   }
 
@@ -1943,7 +1943,7 @@ window.LOOK = (function(){
     if(next){
       const np=periodOf(next), ns=periodStats(np.y, np.m);
       const when = (next-t0)===86400000 ? "завтра" : WDN[next.getDay()]+", "+next.getDate()+" "+GEN[next.getMonth()];
-      nextTxt = "Следующая смена — "+when+(ns.perDay>0 ? ", цель "+goalDay(ns.perDay)+" баллов." : ".");
+      nextTxt = "Следующая смена — "+when+(ns.perDay>0 ? ", цель "+(g=>g+" "+pW(g))(goalDay(ns.perDay))+"." : ".");
     }
     if(type==="o"){ el.classList.add("rest"); setChip("Сегодня выходной","off"); $("tBig").innerHTML="Отдыхайте"; $("tText").textContent = nextTxt || "Смены впереди пока не отмечены."; }
     else if(type==="s"){ setChip("Больничный","sick"); $("tBig").innerHTML="Выздоравливайте"; $("tText").textContent = nextTxt; }
@@ -3289,7 +3289,7 @@ window.LOOK = (function(){
     if(isShift(t)){
       const ptsRow=el("div","pm-pts"), cur=P[d]!=null ? +P[d] : null, N=settings.maxPts, base=[N-6,N-4,N-2,N,N+2,N+4,N+6].filter(v=>v>0);
       base.forEach(v=>{ const b=el("button","num lv-"+level(v), String(v)); b.setAttribute("aria-pressed", String(cur===v));
-        b.onclick=()=>{ offerUndo(d+" "+GEN[view.m]+": "+v+" баллов", snap([k],[])); pts[k]=Object.assign({}, pts[k]||{}); const old=pts[k][d]; pts[k][d]=v; normCheck(ds(view.y,view.m,d), old, v); render(); scheduleSave(k); sfx.points(v, N); closeDayMenu(); };
+        b.onclick=()=>{ offerUndo(d+" "+GEN[view.m]+": "+v+" "+pW(v), snap([k],[])); pts[k]=Object.assign({}, pts[k]||{}); const old=pts[k][d]; pts[k][d]=v; normCheck(ds(view.y,view.m,d), old, v); render(); scheduleSave(k); sfx.points(v, N); closeDayMenu(); };
         ptsRow.appendChild(b); });
       m.appendChild(el("span","hint","Баллы за смену"+(cur!=null ? ": сейчас "+f1(cur) : ""))); m.appendChild(ptsRow);
     }
