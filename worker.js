@@ -28,6 +28,7 @@ const ANON_AI_PER_DAY = 30;  // распознаваний графика из �
 const GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 const MONTH_NOM = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
 const WD = ["воскресенье","понедельник","вторник","среду","четверг","пятницу","субботу"];
+const voWD = w => (w === 2 ? "во " : "в ") + WD[w];   // «во вторник», «в среду»
 const WD_SHORT = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const TYPE_NAME = { w: "смена", x: "доп. смена", o: "выходной", s: "больничный", a: "прогул", l: "опоздание" };
 
@@ -163,7 +164,7 @@ function textTomorrow(data, today) {
   if (t === "o") {
     const lines = ["⚪️ " + when + " — выходной. Отдыхайте! 😌"];
     const nx = nextShift(c, tm);
-    if (nx) lines.push("Следующая смена — в " + WD[wdOf(nx)] + ", " + dd(nx));
+    if (nx) lines.push("Следующая смена — " + voWD(wdOf(nx)) + ", " + dd(nx));
     return lines.join("\n");
   }
   if (t === "s") return "🟣 " + when + " — больничный. Выздоравливайте!";
@@ -195,7 +196,7 @@ function textToday(data, today) {
     lines.push("", "Пришлите число, например <b>26</b>, — запишу баллы.");
   } else {
     const nx = nextShift(c, today);
-    if (nx) lines.push("Следующая смена — в " + WD[wdOf(nx)] + ", " + dd(nx));
+    if (nx) lines.push("Следующая смена — " + voWD(wdOf(nx)) + ", " + dd(nx));
   }
   return lines.join("\n");
 }
@@ -273,7 +274,7 @@ function textRecords(data, today) {
   }
   if (bestAvg) lines.push("📊 Лучший средний за период: <b>" + f1(bestAvg.v) + "</b> (премия за " + MONTH_NOM[bestAvg.m] + ")");
   let bw = null; for (const w in wd) { if (wd[w].length < 2) continue; const v = wd[w].reduce((x, y) => x + y, 0) / wd[w].length; if (!bw || v > bw.v) bw = { w: +w, v }; }
-  if (bw) lines.push("📅 Сильнее всего — в " + WD[bw.w] + ": в среднем " + f1(bw.v));
+  if (bw) lines.push("📅 Сильнее всего — " + voWD(bw.w) + ": в среднем " + f1(bw.v));
   lines.push("✍️ Смен с баллами: " + r.count);
   return lines.join("\n");
 }
