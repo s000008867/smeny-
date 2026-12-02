@@ -4027,13 +4027,15 @@ window.LOOK = (function(){
     msgEl.textContent="Файл сохранён: "+name;
   }
   function csvText(){
-    const WD2=["вс","пн","вт","ср","чт","пт","сб"], rows=[["Дата","День недели","Отметка","Баллы","Оплата, ₽","Заметка"]], keys=Object.keys(months).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
+    // Месяцы — и с отметками смен, и с парт-таймом (ремонты на складе за деньги)
+    const WD2=["вс","пн","вт","ср","чт","пт","сб"], rows=[["Дата","День недели","Отметка","Баллы","Оплата, ₽","Парт-тайм, ₽","Заметка"]];
+    const keys=[...new Set(Object.keys(months).concat(Object.keys(dayx).map(id=>id.slice(0,7))))].filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
     for(const k of keys){ const [yy,mm]=k.split("-").map(Number), D=months[k]||{}, P=pts[k]||{};
-      for(let d=1; d<=dimOf(yy,mm-1); d++){ const t=D[d], note=(dayx[ds(yy,mm-1,d)]||{}).note||""; if(!t && !note) continue;
-        rows.push([String(d).padStart(2,"0")+"."+String(mm).padStart(2,"0")+"."+yy, WD2[new Date(yy,mm-1,d).getDay()], t ? T[t].name : "", P[d]!=null && isShift(t) ? String(P[d]).replace(".",",") : "", t ? Math.round(pay(t)) : "", note]); } }
-    rows.push([]); rows.push(["Месяц","Смен","Доп. смен","Опозданий","Средний балл за период","Премия, %","Премия, ₽","Итого, ₽"]);
-    for(const k of keys){ const [yy,mm]=k.split("-").map(Number); if(!Object.keys(months[k]||{}).length) continue; const c=calc(yy,mm-1);
-      rows.push([Cap1(MONTHS[mm-1])+" "+yy, c.cnt.w, c.cnt.x, c.cnt.l, c.avgP!=null ? f1(c.avgP) : "", f1(c.bonusPct), Math.round(c.bonus), Math.round(c.total)]); }
+      for(let d=1; d<=dimOf(yy,mm-1); d++){ const t=D[d], X=dayx[ds(yy,mm-1,d)]||{}, note=X.note||"", ptSum=SC.ptDay(X.pt).sum; if(!t && !note && !ptSum) continue;
+        rows.push([String(d).padStart(2,"0")+"."+String(mm).padStart(2,"0")+"."+yy, WD2[new Date(yy,mm-1,d).getDay()], t ? T[t].name : "", P[d]!=null && isShift(t) ? String(P[d]).replace(".",",") : "", t ? Math.round(pay(t)) : "", ptSum ? Math.round(ptSum) : "", note]); } }
+    rows.push([]); rows.push(["Месяц","Смен","Доп. смен","Опозданий","Средний балл за период","Премия, %","Премия, ₽","Итого, ₽","Парт-тайм, ₽","Всего с парт-таймом, ₽"]);
+    for(const k of keys){ const [yy,mm]=k.split("-").map(Number), ptM=SC.ptMonth(dayx, yy, mm-1).sum; if(!Object.keys(months[k]||{}).length && !ptM) continue; const c=calc(yy,mm-1);
+      rows.push([Cap1(MONTHS[mm-1])+" "+yy, c.cnt.w, c.cnt.x, c.cnt.l, c.avgP!=null ? f1(c.avgP) : "", f1(c.bonusPct), Math.round(c.bonus), Math.round(c.total), Math.round(ptM), Math.round(c.total+ptM)]); }
     const q=v=>{ const t=String(v==null ? "" : v); return /[;"\n\r]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
     return "﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
   }
