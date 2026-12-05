@@ -143,11 +143,13 @@
   const salary = (D, y, m, now) => Math.max(0, netv(D.settings, calc(D, y, m, now).total) - advance(D, y, m));
   // Выплата в выходной или праздник переносится на ближайший рабочий день раньше (ст. 136 ТК РФ)
   const HOLI = ["01-01", "01-02", "01-03", "01-04", "01-05", "01-06", "01-07", "01-08", "02-23", "03-08", "05-01", "05-09", "06-12", "11-04"];
+  // Выходные по переносу в конкретный год (производственный календарь); 31.12.2026 — выходной (подтвердил владелец)
+  const HOLI_Y = { 2026: ["12-31"] };
   function payDay(y, m, d) {
     let o = ord(y, m, d);
     for (let i = 0; i < 14; i++) {
       const x = new Date(o), g = x.getUTCDay(), md = String(x.getUTCMonth() + 1).padStart(2, "0") + "-" + String(x.getUTCDate()).padStart(2, "0");
-      if (g !== 0 && g !== 6 && !HOLI.includes(md)) break;
+      if (g !== 0 && g !== 6 && !HOLI.includes(md) && !(HOLI_Y[x.getUTCFullYear()] || []).includes(md)) break;
       o -= 864e5;
     }
     const x = new Date(o);
@@ -261,5 +263,5 @@
   }
 
   G.SmenyCalc = { steps, LATE_FROM, lateOk, PT_PRICES, PT_RATES, PT_NAMES, ptRate, ptPrices, ptFix, ptDay, ptMonth, ptWeek, ptNextPay, ptWeeks, VERSION, key, ord, opts, tp, pay, inBonus, isShift, pctFor, level, calc, periodOf, goalDay,
-    PAYDEF, payCfg, netv, advance, salary, HOLI, payDay, payDates, dim };
+    PAYDEF, payCfg, netv, advance, salary, HOLI, HOLI_Y, payDay, payDates, dim };
 })(typeof globalThis !== "undefined" ? globalThis : this);
