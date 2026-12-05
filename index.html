@@ -3417,7 +3417,7 @@ window.LOOK = (function(){
   const evName = e => (e.kind==="adv" ? "Аванс" : "Зарплата")+" за "+MONTHS[e.m];
   const evDate = e => e.date.getDate()+" "+GEN[e.date.getMonth()];
   const evKey = e => key(e.date.getFullYear(), e.date.getMonth());
-  // Две выплаты одного вида в одном месяце (зарплата за ноябрь 4 декабря и за декабрь 31 декабря из-за праздников):
+  // Две выплаты одного вида в одном месяце (зарплата за ноябрь 4 декабря и за декабрь 30 декабря из-за праздников):
   // записи «сколько пришло» делятся между ними по дню — запись относится к той выплате, чей день ближе.
   const evOther = e => { for(const dm of [-1,1]){ const o=payEvents(e.y*12+e.m+dm, 1).find(x=>x.kind===e.kind); if(o && evKey(o)===evKey(e)) return o; } return null; };
   const evMine = (e, p, o) => !o || p.d==null || Math.abs(p.d-e.date.getDate()) <= Math.abs(p.d-o.date.getDate());
