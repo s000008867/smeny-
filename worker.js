@@ -55,7 +55,8 @@ const cors = {
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...cors } });
 const plur = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return (m10 === 1 && m100 !== 11) ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? b : c; };
 const shifts = n => n + " " + plur(n, "смена", "смены", "смен");
-const pointsN = n => n + " " + plur(Math.round(n), "балл", "балла", "баллов");
+// Баллы бывают дробными (24,5): округляем до десятых, пишем с запятой; дробное число — «балла»
+const pointsN = n => { const r = Math.round(n * 10) / 10; return f1(r) + " " + (r % 1 ? "балла" : plur(r, "балл", "балла", "баллов")); };
 const f1 = v => (Math.round(v * 10) / 10).toString().replace(".", ",");
 const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " ₽";
 const key = (y, m) => y + "-" + String(m + 1).padStart(2, "0");
