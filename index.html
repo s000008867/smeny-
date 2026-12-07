@@ -1976,7 +1976,7 @@ window.LOOK = (function(){
     if(!c.bonusDays){ tgt.textContent="—"; tsub.textContent=""; }
     else if(need<=0){ tgt.textContent="Цель есть"; tgt.classList.add("txt"); tsub.textContent="набрано на "+(-need)+" больше"; }
     else if(left<=0){ tgt.textContent="Смен нет"; tgt.classList.add("txt"); tsub.textContent="не хватило "+need; }
-    else { const pd=Math.ceil(need/left*10-1e-9)/10, one = left%10===1 && left%100!==11; tgt.textContent=f1(pd); tsub.textContent = need+" за "+left+(one ? " оставшуюся смену" : " оставшиеся смены"); }
+    else { const pd=Math.ceil(need/left*10-1e-9)/10; tgt.textContent=f1(pd); tsub.textContent = need+" за "+plural(left,"оставшуюся смену","оставшиеся смены","оставшихся смен"); }
     if(avg!=null){
       $("ptsAvg").textContent = (Math.round(avg*10)/10).toString().replace(".",",");
       const sub=$("ptsAvgSub"); sub.textContent="";
