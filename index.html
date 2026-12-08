@@ -1576,7 +1576,6 @@ window.LOOK = (function(){
   let settings = {rate:5800, pct:27, minPts:18, maxPts:24, types:{
     x:{pay:null, bonus:true}, s:{pay:0, bonus:false}, a:{pay:0, bonus:false}, l:{pay:null, bonus:false}
   }};
-  let db = null;
 
   // Telegram Mini App: внутри бота данные хранятся в облаке Telegram (у каждого в своём аккаунте)
   const tg = (window.Telegram && window.Telegram.WebApp) || null;
@@ -2055,14 +2054,11 @@ window.LOOK = (function(){
     const body = {days: Object.assign({}, months[k]||{}), points: Object.assign({}, pts[k]||{})};
     if(totals[k]) body.total = Object.assign({}, totals[k]);
     try{
-      if(db){ await db.doc("months/"+k).set(body); status("Сохранено в "+hhmm()); }
-      else {
-        const json = JSON.stringify(body);
-        try{ localStorage.setItem("salary:"+k, json); }catch(e){}
-        if(cloud){ await cset("m_"+k, json); status("Сохранено в Telegram в "+hhmm()); }
-        else status("Сохранено на этом устройстве в "+hhmm());
-        scheduleSync();
-      }
+      const json = JSON.stringify(body);
+      try{ localStorage.setItem("salary:"+k, json); }catch(e){}
+      if(cloud){ await cset("m_"+k, json); status("Сохранено в Telegram в "+hhmm()); }
+      else status("Сохранено на этом устройстве в "+hhmm());
+      scheduleSync();
     }catch(e){ pending[k] = true; status("Не сохранено. Проверьте интернет и нажмите «Сохранить».", true); }
     busy[k] = false;
   }
@@ -2199,7 +2195,7 @@ window.LOOK = (function(){
     if(setBusy){ setTimer=setTimeout(flushSettings,300); return; }
     if(!setPending) return; setPending=false; setBusy=true;
     const body = JSON.parse(JSON.stringify(settings));
-    try{ if(db) await db.doc("settings/main").set(body); else { const json = JSON.stringify(body); try{ localStorage.setItem("salary:settings", json); }catch(e){} if(cloud) await cset("settings", json); scheduleSync(); } status("Сохранено в "+hhmm()); }
+    try{ const json = JSON.stringify(body); try{ localStorage.setItem("salary:settings", json); }catch(e){} if(cloud) await cset("settings", json); scheduleSync(); status("Сохранено в "+hhmm()); }
     catch(e){ setPending=true; status("Настройки не сохранены. Нажмите «Сохранить».", true); }
     setBusy=false;
   }
@@ -2214,7 +2210,7 @@ window.LOOK = (function(){
     for(const k of Object.keys(pending)) if(pending[k]) await flush(k);
     if(setPending) await flushSettings();
     const failed = Object.values(pending).some(Boolean) || setPending;
-    if(!failed){ status((db||cloud?"Всё сохранено в Telegram в ":"Всё сохранено на этом устройстве в ")+hhmm()); sfx.save(); }
+    if(!failed){ status((cloud?"Всё сохранено в Telegram в ":"Всё сохранено на этом устройстве в ")+hhmm()); sfx.save(); }
     btn.disabled=false;
   };
 
@@ -4271,16 +4267,6 @@ window.LOOK = (function(){
     }
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
     if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-    return;
-    db.collection("months").onSnapshot(snap=>{
-      snap.docs.forEach(doc=>{ const k=doc.id; if(pending[k]||busy[k]) return; const j=doc.data()||{}; months[k] = norm(j.days); pts[k] = Object.assign({}, j.points||{}); if(j.total) totals[k] = Object.assign({}, j.total); else delete totals[k]; });
-      render();
-    }, ()=>status("Нет связи с хранилищем. Обновите страницу."));
-    db.doc("settings/main").onSnapshot(doc=>{
-      if(!doc.exists || setPending || setBusy) return;
-      if(document.activeElement && document.activeElement.closest && document.activeElement.closest(".settings,.types,.editor")) return;
-      applySettings(doc.data()); render();
-    }, ()=>{});
   })();
 })();
 </script>
