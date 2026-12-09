@@ -2383,11 +2383,11 @@ window.LOOK = (function(){
   const ds = (y,m,d) => key(y,m)+"-"+String(d).padStart(2,"0");
   const r1 = v => Math.round(v*10)/10;
   const dayData = id => dayx[id] || {};
-  const xTimers = {};
+  const xTimers = {}, xJobs = {};   // xJobs — отложенные записи дня, чтобы выполнить их сразу при закрытии приложения
   const cremove = k => new Promise(res=>{ try{ cloud.removeItem(k, ()=>res()); }catch(e){ res(); } });
   function saveX(kind, id, val){
     const t = kind+":"+id; clearTimeout(xTimers[t]);
-    xTimers[t] = setTimeout(async ()=>{
+    const job = xJobs[t] = async ()=>{ delete xJobs[t];
       const empty = val==null || (Array.isArray(val) ? !val.length : !Object.keys(val).length);
       const json = empty ? null : JSON.stringify(val);
       try{ if(json) localStorage.setItem("salary:"+kind+":"+id, json); else localStorage.removeItem("salary:"+kind+":"+id); }catch(e){}
@@ -2397,7 +2397,8 @@ window.LOOK = (function(){
           status("Сохранено в Telegram в "+hhmm());
         }catch(e){ status(e && e.message==="big" ? "Слишком много записей за один день: сократите заметку или подписи ремонтов." : "Не сохранено. Проверьте интернет.", true); }
       } else status("Сохранено на этом устройстве в "+hhmm());
-    }, 400);
+    };
+    xTimers[t] = setTimeout(job, 400);
   }
   function setDay(id, obj){
     const clean = {};
@@ -2778,11 +2779,24 @@ window.LOOK = (function(){
   };
 
   // ---- заметка к смене (в окне ввода баллов) ----
-  let noteTimer=null;
+  let noteTimer=null, noteFlush=null;
   $("edNote").addEventListener("input", ()=>{
     if(sel==null) return; const id=ds(view.y,view.m,sel), v=$("edNote").value.trim();
-    clearTimeout(noteTimer); noteTimer=setTimeout(()=>{ setDay(id, Object.assign({}, dayData(id), {note:v})); render(); }, 600);
+    clearTimeout(noteTimer); noteFlush=()=>{ noteTimer=null; noteFlush=null; setDay(id, Object.assign({}, dayData(id), {note:v})); render(); };
+    noteTimer=setTimeout(noteFlush, 600);
   });
+  // Приложение сворачивают или закрывают сразу после ввода — отложенные записи делаем немедленно.
+  // Иначе последние баллы и заметка терялись (записи ждали 0,5–1 с). Запись на телефон идёт сразу, в Telegram — следом.
+  function flushAll(){
+    try{
+      if(noteFlush){ clearTimeout(noteTimer); noteFlush(); }
+      for(const t of Object.keys(xJobs)){ clearTimeout(xTimers[t]); xJobs[t](); }
+      for(const k of Object.keys(pending)) if(pending[k] && !busy[k]){ clearTimeout(timers[k]); flush(k); }
+      if(setPending && !setBusy){ clearTimeout(setTimer); flushSettings(); }
+    }catch(e){}
+  }
+  document.addEventListener("visibilitychange", ()=>{ if(document.hidden) flushAll(); });
+  window.addEventListener("pagehide", flushAll);
 
   // ---- баллы, присланные боту в чат ----
   let pendingAck = 0;
