@@ -1869,8 +1869,8 @@ window.LOOK = (function(){
       const diff=x.p-N;
       c.innerHTML="<span></span><b></b><em></em>";
       c.children[0].textContent=x.d+" "+GEN[x.mo].slice(0,3);
-      c.children[1].textContent=x.p;
-      c.children[2].textContent=(diff>0?"+":"")+diff;
+      c.children[1].textContent=f1(x.p);
+      c.children[2].textContent=(diff>0?"+":"")+f1(diff);
       el.appendChild(c); }); };
     $("gAboveBox").hidden=!above.length; $("gBelowBox").hidden=!below.length;
     $("gAboveH").textContent="Выше нормы ("+N+"): +"+(v=>v+" "+pW(v))(above.reduce((s,x)=>s+x.p-N,0))+" сверх";
@@ -2099,7 +2099,7 @@ window.LOOK = (function(){
     const v=readInput(), el=$("edPreview");
     if(v==null){ el.textContent="Введите баллы за эту смену. Норма — "+settings.maxPts+"."; return; }
     const diff=v-settings.maxPts, c=calc(view.y, view.m);
-    const dayTxt = diff>=0 ? "норма выполнена, +"+diff : "до нормы не хватило "+(-diff);
+    const dayTxt = diff>=0 ? "норма выполнена, +"+f1(diff) : "до нормы не хватило "+f1(-diff);
     const per = c.avgP!=null ? " · средний за период "+(Math.round(c.avgP*10)/10).toString().replace(".",",")+", премия "+pctTxt(c.bonusPct) : "";
     const others = recordsAll().list.filter(it=>!(it.y===view.y && it.m===view.m && it.d===sel));
     const prevTop = others.reduce((m,it)=>Math.max(m,it.p), -1);
@@ -2133,8 +2133,10 @@ window.LOOK = (function(){
   }
   function markChips(){ const v=readInput(); document.querySelectorAll("#edQuick button").forEach(b=>b.setAttribute("aria-pressed", String(v!=null && +b.dataset.v===v))); }
   $("edInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("edNext").click(); } });
-  $("edMinus").onclick = ()=>{ const v=Math.max(0,(readInput()??settings.maxPts)-1); $("edInput").value=v; setPoints(v); sfx.points(v, settings.maxPts); };
-  $("edPlus").onclick = ()=>{ const v=(readInput()??(settings.minPts-1))+1; $("edInput").value=v; setPoints(v); sfx.points(v, settings.maxPts); };
+  // ± на дробных баллах: округляем до десятых (иначе 8,2 − 1 = 7.199999999999999) и показываем с запятой
+  const edStep = d => { const v=Math.max(0, r1((readInput() ?? (d<0 ? settings.maxPts : settings.minPts-1)) + d)); $("edInput").value=String(v).replace(".",","); setPoints(v); sfx.points(v, settings.maxPts); };
+  $("edMinus").onclick = ()=>edStep(-1);
+  $("edPlus").onclick = ()=>edStep(1);
   $("edClear").onclick = ()=>{ $("edInput").value=""; setPoints(null); };
   $("edClose").onclick = closeEditor;
   // Открыть ввод на первой смене месяца без баллов (или на первой смене)
@@ -2630,7 +2632,8 @@ window.LOOK = (function(){
     }
     return {list, cur, best, top, bestAvg};
   }
-  const pW = n => plural(Math.round(n),"балл","балла","баллов").split(" ").slice(1).join(" ");
+  // После дробного числа — «балла» (24,5 балла), иначе по последней цифре
+  const pW = n => { const r=r1(n); return r%1 ? "балла" : plural(r,"балл","балла","баллов").split(" ").slice(1).join(" "); };
 
   // ---- вкладка «Статистика» ----
   function barChart(box, items, o){
