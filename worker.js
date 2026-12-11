@@ -376,6 +376,9 @@ async function sendBackup(env, u, today) {
   return sendFile(env, u.id, name, JSON.stringify(body),
     "💾 <b>Копия данных «Смен»</b> на " + dd(today) + " · месяцев: " + nm + "\nЧтобы восстановить: календарь → «Настройки» → «Синхронизация и копии» → «Восстановить из файла».");
 }
+// Человек заблокировал бота (Telegram отвечает 403) — дальше не пишем ему каждый день впустую
+const BLOCKED = new Error("blocked");
+const okOrBlocked = r => { if (r && r.error_code === 403) throw BLOCKED; return r; };
 const notifsOf = u => Object.assign({ eve: true, end: true, rem2: true, week: true, backup: false }, (u.data && u.data.settings && u.data.settings.notifs) || {});
 const pausedOn = (u, today) => { const p = u.data && u.data.settings && u.data.settings.pauseUntil; return !!(p && dayId(today) < p); };
 
@@ -472,15 +475,15 @@ async function endOfShift(env, u, job, today) {
   const id = dayId(today), p = c.ptsOn(today);
   if (p != null) {
     if (u.sent[id + ":stats"]) return false;
-    await send(env, u.id, textStats(u.data, today), u.appUrl, "Открыть календарь");
+    okOrBlocked(await send(env, u.id, textStats(u.data, today), u.appUrl, "Открыть календарь"));
     u.sent[id + ":stats"] = 1; return true;
   }
   if (job === "end1" && !u.sent[id + ":rem1"]) {
-    await send(env, u.id, "🏁 <b>Смена закончилась!</b>\nСколько баллов сегодня, " + today.d + " " + GEN[today.m] + "? Нажмите число или пришлите его сообщением 👇", null, null, pointsKeyboard(today, u.appUrl));
+    okOrBlocked(await send(env, u.id, "🏁 <b>Смена закончилась!</b>\nСколько баллов сегодня, " + today.d + " " + GEN[today.m] + "? Нажмите число или пришлите его сообщением 👇", null, null, pointsKeyboard(today, u.appUrl)));
     u.sent[id + ":rem1"] = 1; return true;
   }
   if (job === "end2" && !u.sent[id + ":rem2"]) {
-    await send(env, u.id, "⏰ Напоминаю: баллы за сегодня ещё не внесены.\nНажмите число или пришлите его сообщением 👇", null, null, pointsKeyboard(today, u.appUrl));
+    okOrBlocked(await send(env, u.id, "⏰ Напоминаю: баллы за сегодня ещё не внесены.\nНажмите число или пришлите его сообщением 👇", null, null, pointsKeyboard(today, u.appUrl)));
     u.sent[id + ":rem2"] = 1; return true;
   }
   return false;
@@ -506,14 +509,17 @@ async function runJob(env, job, slice = -1) {
     try {
       if (job === "eve") {
         const N = notifsOf(u), id = dayId(today), sunday = wdOf(today) === 0, paused = pausedOn(u, today);
-        if (N.eve && !paused && !u.sent[id + ":eve"]) { const txt = textTomorrow(u.data || {}, today); if (txt) await send(env, u.id, txt, u.appUrl); u.sent[id + ":eve"] = 1; changed = true; }
-        if (sunday && N.week && !paused && !u.sent[id + ":week"]) { await send(env, u.id, textWeek(u.data || {}, today), u.appUrl); u.sent[id + ":week"] = 1; changed = true; }
+        if (N.eve && !paused && !u.sent[id + ":eve"]) { const txt = textTomorrow(u.data || {}, today); if (txt) okOrBlocked(await send(env, u.id, txt, u.appUrl)); u.sent[id + ":eve"] = 1; changed = true; }
+        if (sunday && N.week && !paused && !u.sent[id + ":week"]) { okOrBlocked(await send(env, u.id, textWeek(u.data || {}, today), u.appUrl)); u.sent[id + ":week"] = 1; changed = true; }
         // Копия приходит и во время паузы: это не уведомление, а сохранность данных
-        if (sunday && N.backup && !u.sent[id + ":bak"]) { await sendBackup(env, u, today); u.sent[id + ":bak"] = 1; changed = true; }
+        if (sunday && N.backup && !u.sent[id + ":bak"]) { okOrBlocked(await sendBackup(env, u, today)); u.sent[id + ":bak"] = 1; changed = true; }
       } else {
         changed = await endOfShift(env, u, job, today);
       }
-    } catch (e) { /* один пользователь не должен ломать рассылку остальным */ }
+    } catch (e) {
+      // один пользователь не должен ломать рассылку остальным
+      if (e === BLOCKED) { u.enabled = false; u.blockedAt = Date.now(); changed = true; } // снова включится, когда откроет календарь
+    }
     if (changed) await putUser(env, u);
   }
 }
@@ -776,7 +782,10 @@ export default {
       }
       // Баллы внесли после конца смены — сразу присылаем статистику
       const today = mskNow();
-      if (u.enabled && today.hm >= shiftEndMin(u.data)) { u.sent = u.sent || {}; sentNow = await endOfShift(env, u, "sync", today); }
+      if (u.enabled && today.hm >= shiftEndMin(u.data)) {
+        u.sent = u.sent || {};
+        try { sentNow = await endOfShift(env, u, "sync", today); } catch (e) { if (e !== BLOCKED) throw e; }
+      }
       // Бережём лимит записей: сохраняем, только если что-то поменялось
       const after = JSON.stringify([u.enabled, u.appUrl, u.data, (u.inbox || []).length]);
       if (after !== before || sentNow) {
