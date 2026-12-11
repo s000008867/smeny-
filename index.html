@@ -4158,11 +4158,14 @@ window.LOOK = (function(){
   async function syncServer(enabled, bg){
     if(!API_URL || !miniApp) return false;
     lastSync=Date.now(); syncDirty=false;
+    // Подтверждение баллов из чата сбрасываем, только если сервер точно получил именно его:
+    // иначе старое число из чата снова затрёт исправление, сделанное в календаре
+    const ack = pendingAck;
     try{
       const r = await fetch(API_URL.replace(/\/$/,"")+"/sync", {method:"POST", headers:{"Content-Type":"application/json"}, keepalive: !!bg,
-        body: JSON.stringify({initData: tg.initData, enabled, appUrl: location.origin+location.pathname, data:{settings, months, points:pts, totals, days:dayx, pays}, inboxAck: pendingAck||undefined})});
+        body: JSON.stringify({initData: tg.initData, enabled, appUrl: location.origin+location.pathname, data:{settings, months, points:pts, totals, days:dayx, pays}, inboxAck: ack||undefined})});
       const j = await r.json().catch(()=>({}));
-      if(r.ok && j.ok) pendingAck=0; else syncDirty=true;
+      if(r.ok && j.ok){ if(!j.throttled && pendingAck===ack) pendingAck=0; } else syncDirty=true;
       return !!(r.ok && j.ok);
     }catch(e){ syncDirty=true; return false; }
   }
