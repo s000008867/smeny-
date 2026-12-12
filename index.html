@@ -1963,19 +1963,19 @@ window.LOOK = (function(){
     const sum = c.pSum, done = c.pDone, avg = c.avgP, source = c.avgSrc==="manual" ? "manual" : "daily";
     const left = c.bonusDays - done;
     $("ptsTitle").textContent = "Баллы · 21 "+GEN[c.pm].slice(0,3)+" – 20 "+GEN[pp.m].slice(0,3);
-    $("ptsTotal").textContent = sum;
+    $("ptsTotal").textContent = f1(sum);
     $("ptsGoal").textContent = c.bonusDays ? "из "+goal : "смен нет";
     const ratio = goal ? Math.min(1, sum/goal) : 0, ring=$("ptsRing");
     ring.setAttribute("stroke-dasharray", (ratio*163.4).toFixed(1)+" 164");
     ring.setAttribute("stroke", avg==null || level(avg)==="full" ? "var(--accent)" : level(avg)==="mid" ? "var(--mid)" : "var(--absent)");
     $("ptsPct").textContent = Math.round(ratio*100)+"%";
     // Сколько нужно набирать в каждую оставшуюся смену, чтобы в среднем выйти на норму за период
-    const need = goal - sum, tgt=$("ptsTarget"), tsub=$("ptsTargetSub");
+    const need = Math.round((goal - sum)*10)/10, tgt=$("ptsTarget"), tsub=$("ptsTargetSub");
     tgt.classList.remove("txt");
     if(!c.bonusDays){ tgt.textContent="—"; tsub.textContent=""; }
-    else if(need<=0){ tgt.textContent="Цель есть"; tgt.classList.add("txt"); tsub.textContent="набрано на "+(-need)+" больше"; }
-    else if(left<=0){ tgt.textContent="Смен нет"; tgt.classList.add("txt"); tsub.textContent="не хватило "+need; }
-    else { const pd=Math.ceil(need/left*10-1e-9)/10; tgt.textContent=f1(pd); tsub.textContent = need+" за "+plural(left,"оставшуюся смену","оставшиеся смены","оставшихся смен"); }
+    else if(need<=0){ tgt.textContent="Цель есть"; tgt.classList.add("txt"); tsub.textContent="набрано на "+f1(-need)+" больше"; }
+    else if(left<=0){ tgt.textContent="Смен нет"; tgt.classList.add("txt"); tsub.textContent="не хватило "+f1(need); }
+    else { const pd=Math.ceil(need/left*10-1e-9)/10; tgt.textContent=f1(pd); tsub.textContent = f1(need)+" за "+plural(left,"оставшуюся смену","оставшиеся смены","оставшихся смен"); }
     if(avg!=null){
       $("ptsAvg").textContent = (Math.round(avg*10)/10).toString().replace(".",",");
       const sub=$("ptsAvgSub"); sub.textContent="";
@@ -1991,7 +1991,7 @@ window.LOOK = (function(){
       $("tileNextSub").textContent = (dd===1 ? "завтра" : "через "+dayz(dd))+(ns.perDay>0 ? " · цель "+goalDay(ns.perDay) : "");
     } else { $("tileNext").textContent="не отмечена"; $("tileNextSub").textContent="отметьте смены в календаре"; }
     renderAnalysis(c);
-    if(source==="manual") $("ptsNote").textContent = "Общее количество введено вручную: "+T0.pts+" по "+shortDate(T0.upTo)+" включительно"+(sum>+T0.pts ? ", плюс "+(sum-T0.pts)+" за смены после этой даты" : "")+". Отработано "+shifts(done)+", осталось "+shifts(left)+".";
+    if(source==="manual") $("ptsNote").textContent = "Общее количество введено вручную: "+f1(+T0.pts)+" по "+shortDate(T0.upTo)+" включительно"+(sum>+T0.pts ? ", плюс "+f1(sum-T0.pts)+" за смены после этой даты" : "")+". Отработано "+shifts(done)+", осталось "+shifts(left)+".";
     else $("ptsNote").textContent = left>0 ? "Без баллов ещё "+shifts(left)+" в этом периоде." : (c.bonusDays? "Баллы внесены за все смены периода." : "");
     $("totClear").hidden = source!=="manual";
     // Новый период начался — итог прошлого сохраняется и показывается одной строкой
