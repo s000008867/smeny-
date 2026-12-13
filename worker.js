@@ -618,7 +618,10 @@ async function handleMessage(env, msg) {
       day = { y: today.y, m: today.m, d: today.d };
       const c = makeCalc(u.data);
       // После полуночи число без даты относится ко вчерашней смене, если сегодня не смена
-      if (!c.isShift(c.typeOn(day)) && today.hm < 6 * 60 && c.isShift(c.typeOn(addDays(today, -1)))) day = addDays(today, -1);
+      // или если смены идут подряд, а за вчерашнюю баллы ещё не внесены (ответ на напоминание в 22:00)
+      const y = addDays(today, -1), ty = c.typeOn(y);
+      const yNeeds = c.isShift(ty) && c.ptsOn(y) == null && !(ty === "l" && SC.lateOk(y.y, y.m, y.d));
+      if (today.hm < 6 * 60 && c.isShift(ty) && (!c.isShift(c.typeOn(day)) || yNeeds)) day = y;
     }
     u.sent = u.sent || {};
     const r = await recordFromChat(env, u, day, parsed.p, today);
