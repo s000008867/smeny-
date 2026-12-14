@@ -28,14 +28,14 @@
     const s = Object.assign({}, DEF, settings || {});
     s.rate = +s.rate; s.pct = +s.pct; s.minPts = +s.minPts; s.maxPts = +s.maxPts;
     s.types = Object.assign({}, TYPES0, s.types || {});
-    // Старший механик с даты from: своя оплата за смену и премия от смен (без баллов)
-    const sn = s.sen;
-    s.sen = sn && typeof sn === "object" && /^\d{4}-\d{2}-\d{2}$/.test(sn.from || "")
-      ? { from: sn.from, rate: sn.rate != null && sn.rate !== "" && isFinite(+sn.rate) ? +sn.rate : SEN.rate, pct: sn.pct != null && sn.pct !== "" && isFinite(+sn.pct) ? +sn.pct : SEN.pct } : null;
+    // Старший механик с даты from: своя оплата за смену и премия от смен (без баллов).
+    // Условия выдаёт бот после входа через Telegram — в коде их нет (NDA); без них должность не действует.
+    const sn = s.sen, num = v => v != null && v !== "" && isFinite(+v);
+    s.sen = sn && typeof sn === "object" && /^\d{4}-\d{2}-\d{2}$/.test(sn.from || "") && num(sn.rate) && num(sn.pct)
+      ? { from: sn.from, rate: +sn.rate, pct: +sn.pct } : null;
     s.senSt = s.sen ? Object.assign({}, s, { rate: s.sen.rate }) : null;
     return s;
   }
-  const SEN = { rate: 6380, pct: 30 };
   const dstr = (y, m, d) => key(y, m) + "-" + String(d).padStart(2, "0");
   const senOn = (st, y, m, d) => !!(st.sen && dstr(y, m, +d) >= st.sen.from);
   // Оплата дня с учётом должности в этот день
@@ -277,6 +277,6 @@
     return out;
   }
 
-  G.SmenyCalc = { SEN, senOn, payOn, steps, LATE_FROM, lateOk, PT_PRICES, PT_RATES, PT_NAMES, ptRate, ptPrices, ptFix, ptDay, ptMonth, ptWeek, ptNextPay, ptWeeks, VERSION, key, ord, opts, tp, tpOn, pay, inBonus, isShift, pctFor, level, calc, periodOf, goalDay,
+  G.SmenyCalc = { senOn, payOn, steps, LATE_FROM, lateOk, PT_PRICES, PT_RATES, PT_NAMES, ptRate, ptPrices, ptFix, ptDay, ptMonth, ptWeek, ptNextPay, ptWeeks, VERSION, key, ord, opts, tp, tpOn, pay, inBonus, isShift, pctFor, level, calc, periodOf, goalDay,
     PAYDEF, payCfg, netv, advance, salary, HOLI, HOLI_Y, payDay, payDates, dim };
 })(typeof globalThis !== "undefined" ? globalThis : this);
