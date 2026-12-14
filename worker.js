@@ -581,7 +581,7 @@ async function handleMessage(env, msg) {
     const owner = await env.DB.get("owner");
     if (owner && owner === String(chatId)) return send(env, chatId, await textUsers(env));
   }
-  if (cmd === "/senior" || cmd === "/senior_pay" || cmd === "/senior_off") {
+  if (cmd === "/senior" || cmd === "/senior_pay" || cmd === "/senior_off" || cmd === "/senior_code") {
     const owner = await env.DB.get("owner");
     if (owner && owner === String(chatId)) return send(env, chatId, await senCommand(env, cmd, text.split(/\s+/).slice(1)), null);
   }
@@ -760,7 +760,11 @@ async function senWho(env, arg) {
   for (const k of await listPrefix(env, "s:")) { try { const v = JSON.parse((await env.DB.get(k)) || "null"); if (v && (v.un || "").toLowerCase() === un) return { id: v.id, name: v.name || "@" + v.un }; } catch (e) {} }
   return null;
 }
-const SEN_HELP = "Команды:\n<code>/senior_pay 7000 25</code> — оплата за смену и % премии от смен\n<code>/senior 123456789 01.01.2027</code> — открыть раздел (id из /users или @имя) с даты\n<code>/senior_off 123456789</code> — закрыть раздел";
+// Одноразовый код входа: владелец передаёт его старшему лично; в базе — только хеш
+const senCode = () => String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t))));
+const SEN_TRIES = 5;
+const SEN_HELP = "Команды:\n<code>/senior_pay 7000 25</code> — оплата за смену и % премии от смен\n<code>/senior 123456789 01.01.2027</code> — открыть раздел (id из /users или @имя) с даты\n<code>/senior_code 123456789</code> — новый код входа\n<code>/senior_off 123456789</code> — закрыть раздел";
 async function senCommand(env, cmd, args) {
   const S = await senGet(env);
   if (cmd === "/senior_pay") {
@@ -774,17 +778,23 @@ async function senCommand(env, cmd, args) {
     delete S.users[w.id]; await env.DB.put("sen", JSON.stringify(S));
     return "Раздел закрыт: " + esc(w.name || "id " + w.id) + ". Пропадёт при следующем открытии календаря.";
   }
+  if (cmd === "/senior_code") {
+    const w = await senWho(env, args[0]); if (!w || !S.users[w.id]) return "Не нашёл такого в списке.\n\n" + SEN_HELP;
+    const code = senCode(); Object.assign(S.users[w.id], { code: await sha(code), tries: 0, on: false }); await env.DB.put("sen", JSON.stringify(S));
+    return "🔑 Новый код для " + esc(w.name || "id " + w.id) + ": <code>" + code + "</code>. Старый вход сброшен — при следующем открытии раздела нужен этот код.";
+  }
   if (cmd === "/senior" && args[0]) {
     const w = await senWho(env, args[0]); if (!w) return "Не нашёл человека. Укажите id из /users или @имя.\n\n" + SEN_HELP;
     const from = args[1] ? senDate(args[1]) : null; if (args[1] && !from) return "Дата — в виде 01.01.2027.";
     const t = mskNow(), d0 = from || (t.m === 11 ? (t.y + 1) + "-01-01" : t.y + "-" + String(t.m + 2).padStart(2, "0") + "-01");
-    S.users[w.id] = { from: d0, name: w.name || "" }; await env.DB.put("sen", JSON.stringify(S));
-    try { await send(env, w.id, "⭐ <b>Вам открыт раздел «Старший механик»</b>\nОткройте календарь — внизу появится кнопка ★.", null); } catch (e) {}
-    return "✅ Раздел открыт: " + esc(w.name || "id " + w.id) + " с " + senDd(d0) + "." + (S.cfg ? "" : "\n⚠️ Условия ещё не заданы: <code>/senior_pay 7000 25</code>");
+    const code = senCode();
+    S.users[w.id] = { from: d0, name: w.name || "", code: await sha(code), tries: 0, on: false }; await env.DB.put("sen", JSON.stringify(S));
+    try { await send(env, w.id, "⭐ <b>Вам открыт раздел «Старший механик»</b>\nОткройте календарь, нажмите ★ внизу и введите код — его даст владелец. Дальше вход по Face ID.", null); } catch (e) {}
+    return "✅ Раздел открыт: " + esc(w.name || "id " + w.id) + " с " + senDd(d0) + ".\n🔑 Код входа: <code>" + code + "</code> — передайте лично. Работает только с его аккаунта Telegram, один раз." + (S.cfg ? "" : "\n⚠️ Условия ещё не заданы: <code>/senior_pay 7000 25</code>");
   }
   const L = Object.entries(S.users);
   return "⭐ <b>Старшие механики</b>\n" + (S.cfg ? "Условия: " + money(S.cfg.rate) + " за смену, премия " + f1(S.cfg.pct) + "%" : "Условия не заданы") +
-    "\n" + (L.length ? L.map(([id, v]) => "• " + esc(v.name || "без имени") + " · id " + id + " · с " + senDd(v.from)).join("\n") : "Пока никого") + "\n\n" + SEN_HELP;
+    "\n" + (L.length ? L.map(([id, v]) => "• " + esc(v.name || "без имени") + " · id " + id + " · с " + senDd(v.from) + (v.on ? " · ✅ вошёл" : v.tries >= SEN_TRIES ? " · 🔒 код заблокирован" : " · ждёт код")).join("\n") : "Пока никого") + "\n\n" + SEN_HELP;
 }
 
 async function textUsers(env) {
@@ -871,7 +881,19 @@ export default {
       const user = await verifyInitData(body.initData, env.BOT_TOKEN);
       if (!user || !user.id) return json({ ok: false, error: "auth" }, 401);
       const S = await senGet(env), me = S.users[user.id];
-      return json({ ok: true, sen: me && S.cfg ? { from: me.from, rate: S.cfg.rate, pct: S.cfg.pct } : null });
+      if (!me || !S.cfg) return json({ ok: true, sen: null });
+      const give = () => json({ ok: true, sen: { from: me.from, rate: S.cfg.rate, pct: S.cfg.pct } });
+      // старые записи без кода (открыты до появления кодов) — уже вошли
+      if (me.on || !me.code) return give();
+      if (!body.code) return json({ ok: true, sen: null, need: "code" });
+      if ((me.tries || 0) >= SEN_TRIES) return json({ ok: false, error: "locked" });
+      if (await sha(String(body.code).replace(/\D/g, "")) !== me.code) {
+        me.tries = (me.tries || 0) + 1; await env.DB.put("sen", JSON.stringify(S));
+        return json({ ok: false, error: me.tries >= SEN_TRIES ? "locked" : "code", left: SEN_TRIES - me.tries });
+      }
+      me.on = true; me.tries = 0; delete me.code; await env.DB.put("sen", JSON.stringify(S));
+      try { const owner = await env.DB.get("owner"); if (owner && owner !== String(user.id)) await send(env, +owner, "⭐ " + esc(me.name || "id " + user.id) + " вошёл в раздел «Старший механик».", null); } catch (e) {}
+      return give();
     }
 
     // Календарь забирает баллы, присланные в чат
