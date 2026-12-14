@@ -113,8 +113,8 @@
 
     const avgP = pDone ? (pSum - part) / pDone : null;
     const senPct = st.sen ? st.sen.pct : 0, senBonus = senBase * senPct / 100;
-    // Баллов за период ещё нет — премию механика не угадываем: 0 (прогноз «всё по норме» — в projBonus)
-    const bonusPct = !bonusDays && senDays ? senPct : avgP == null ? 0 : pctFor(st, avgP);
+    // Баллов за период ещё нет — премия считается полной (прогноз «всё по норме»); так решил владелец, дек 2026
+    const bonusPct = !bonusDays && senDays ? senPct : pctFor(st, avgP);
     const bonus = bonusBase * bonusPct / 100 + senBonus, bonusMax = bonusBase * st.pct / 100 + senBonus;
     const goal = bonusDays * st.maxPts, left = bonusDays - pDone, need = goal - pSum;
     const perDay = need <= 0 ? 0 : left > 0 ? Math.ceil(need / left * 10 - 1e-9) / 10 : null;
