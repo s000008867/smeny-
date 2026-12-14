@@ -863,12 +863,12 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] .todaycard,:root[data-skin=mono] .total,:root[data-skin=mono] .fx-mini,:root[data-skin=mono] .fx-rep,:root[data-skin=mono] .fx-chart,:root[data-skin=mono] .tile,:root[data-skin=mono] .cal,
 :root[data-skin=mono] .chartbox,:root[data-skin=mono] .pricecard,:root[data-skin=mono] .ptsbox,:root[data-skin=mono] .rep-card,:root[data-skin=mono] .rep-total,:root[data-skin=mono] .fx-card,:root[data-skin=mono] .fx-k,
 :root[data-skin=mono] .pt-card,:root[data-skin=mono] .pt-tile,:root[data-skin=mono] .pt-hero,:root[data-skin=mono] .don-card,:root[data-skin=mono] details,:root[data-skin=mono] .photo,:root[data-skin=mono] .breakdown,:root[data-skin=mono] .editor,:root[data-skin=mono] .notice{
-  background:var(--card)!important;border:1px solid var(--card-line)!important;box-shadow:none!important;border-radius:26px!important;color:var(--fg)!important}
+  background:var(--card)!important;border:1px solid var(--card-line)!important;box-shadow:none!important;border-radius:22px!important;color:var(--fg)!important}
 :root[data-skin=mono] .todaycard *,:root[data-skin=mono] .pt-hero *,:root[data-skin=mono] .fx-k-hero *{color:inherit}
 /* шапка: крупный заголовок-месяц, круглые серые кнопки */
 :root[data-skin=mono] header.month{background:none!important;border:none!important;box-shadow:none!important;padding:6px 2px!important;border-radius:0!important}
 :root[data-skin=mono] header.month .fx-av,:root[data-skin=mono] header.month .fx-hi{display:none!important}
-:root[data-skin=mono] header.month .mh-txt h1{font:700 30px/1.1 var(--font-display)!important;color:var(--fg)!important;letter-spacing:-.02em!important;order:0!important}
+:root[data-skin=mono] header.month .mh-txt h1{font:700 clamp(21px,6.4vw,28px)/1.1 var(--font-display)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)!important;letter-spacing:-.02em!important;order:0!important}
 :root[data-skin=mono] header.month .icon-btn,:root[data-skin=mono] .pt-back,:root[data-skin=mono] .pt-nav button{width:40px;height:40px;background:#2a2a2d!important;color:#fff!important;border:none!important;box-shadow:none!important;border-radius:50%!important}
 /* главный экран — сетка карточек в два столбца */
 :root[data-skin=mono] #pane-main{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:max-content;gap:10px!important;align-content:start}
@@ -876,8 +876,8 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] #pane-main>*{grid-column:1/-1;order:20;margin:0!important}
 :root[data-skin=mono] #pane-main>.fx-row,:root[data-skin=mono] #pane-main .fx-side{display:contents!important}
 :root[data-skin=mono] #pane-main>.fx-greet{display:none!important}
-:root[data-skin=mono] #pane-main .todaycard{order:1;grid-column:auto;margin:0!important;padding:16px!important;min-height:170px}
-:root[data-skin=mono] #pane-main>.total{order:2;grid-column:auto;padding:16px!important;min-height:170px;justify-content:flex-end;position:relative}
+:root[data-skin=mono] #pane-main .todaycard{order:1;grid-column:auto;margin:0!important;padding:13px!important;min-width:0}
+:root[data-skin=mono] #pane-main>.total{order:2;grid-column:auto;padding:13px!important;justify-content:flex-end;position:relative;min-width:0;padding-top:58px!important}
 :root[data-skin=mono] #pane-main:has(#today[hidden])>.total{grid-column:1/-1}
 :root[data-skin=mono] #pane-main .fx-mini{order:3;grid-column:1/-1}
 :root[data-skin=mono] #pane-main>.cal{order:4}
@@ -888,39 +888,42 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] #pane-main>.pts-prev{order:9}
 /* «Баллы сегодня» */
 :root[data-skin=mono] .todaycard::before{color:#8e8e93!important}
-:root[data-skin=mono] .todaycard .big{font-size:46px!important;letter-spacing:-.03em;color:#fff!important}
+:root[data-skin=mono] .todaycard .big{font-size:36px!important;letter-spacing:-.03em;color:#fff!important}
+:root[data-skin=mono] .todaycard .row{flex-wrap:wrap;gap:4px!important}
+:root[data-skin=mono] .todaycard .tf{font-size:11px!important;padding:3px 8px!important;white-space:nowrap}
 :root[data-skin=mono] .todaycard .tf,:root[data-skin=mono] .todaycard .chip{background:#2c2c30!important;border:none!important;border-radius:999px!important;color:#e5e5ea!important}
 /* «Заработано за месяц» — квадрат: подпись внизу, кнопки-кружки сверху справа */
-:root[data-skin=mono] .total .label{font-size:13px;letter-spacing:0;text-transform:none;color:#8e8e93;order:2}
-:root[data-skin=mono] .total .value{font-size:clamp(24px,7.4vw,34px)!important;letter-spacing:-.03em;font-weight:700;order:1;color:#fff}
+:root[data-skin=mono] .total .label{font-size:12px;letter-spacing:0;text-transform:none;color:#8e8e93;order:2}
+:root[data-skin=mono] .total .value{font-size:clamp(20px,6.4vw,28px)!important;white-space:nowrap;letter-spacing:-.03em;font-weight:700;order:1;color:#fff}
 :root[data-skin=mono] .total .sub{font-size:12px;color:#8e8e93;order:3}
 :root[data-skin=mono] .fx-acts{position:absolute;top:12px;right:12px;display:flex;gap:6px;margin:0}
 :root[data-skin=mono] #pane-main:has(#today[hidden]) .fx-acts{top:14px}
-:root[data-skin=mono] .fx-acts button{width:38px;height:38px;padding:0;border-radius:50%!important;background:#2c2c30!important;color:#fff!important;border:none!important;font-size:0!important;gap:0}
+:root[data-skin=mono] .fx-acts button{width:34px;height:34px;padding:0;border-radius:50%!important;background:#2c2c30!important;color:#fff!important;border:none!important;font-size:0!important;gap:0}
 :root[data-skin=mono] .fx-acts button svg{width:17px;height:17px}
 /* строки: подпись слева, число справа за чертой */
-:root[data-skin=mono] .fx-mini{flex-direction:row!important;align-items:center;justify-content:space-between;padding:14px 16px!important;border-radius:20px!important}
-:root[data-skin=mono] .fx-mini small{font-size:15px;color:#fff;font-weight:500}
-:root[data-skin=mono] .fx-mini b{font-size:22px;border-left:1px solid var(--sep);padding-left:14px;min-width:84px;text-align:right}
+:root[data-skin=mono] .fx-mini{flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px!important;border-radius:18px!important;min-width:0}
+:root[data-skin=mono] .fx-mini small{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-weight:500}
+:root[data-skin=mono] .fx-mini b{font-size:18px;border-left:1px solid var(--sep);padding-left:12px;min-width:64px;text-align:right;white-space:nowrap}
 /* календарь — точки и кружки */
-:root[data-skin=mono] .cal{padding:16px 12px!important;margin-inline:0!important}
-:root[data-skin=mono] .brushes{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+:root[data-skin=mono] .cal{padding:12px 10px!important;margin-inline:0!important;min-width:0}
+:root[data-skin=mono] .brushes{gap:5px;flex-wrap:wrap}
 :root[data-skin=mono] .brushes::-webkit-scrollbar{display:none}
-:root[data-skin=mono] .brush{flex:none;border:none!important;box-shadow:none!important;background:#2a2a2d!important;color:#e5e5ea!important;border-radius:999px!important;padding:8px 13px;font-size:13px}
+:root[data-skin=mono] .brush{flex:none;border:none!important;box-shadow:none!important;background:#2a2a2d!important;color:#e5e5ea!important;border-radius:10px!important;padding:6px 10px;font-size:12.5px}
 :root[data-skin=mono] .brush[aria-pressed="true"]{background:#fff!important;color:#000!important}
 :root[data-skin=mono] .brush[aria-pressed="true"] .sw{box-shadow:0 0 0 1.5px #000}
 :root[data-skin=mono] .brush.t-p .sw{box-shadow:inset 0 0 0 2px currentColor}
 :root[data-skin=mono] .dow span{font-size:11px;color:#8e8e93}
-:root[data-skin=mono] .grid{gap:6px 2px!important}
-:root[data-skin=mono] .day{border-radius:50%!important;border:none!important;background:none;color:#8e8e93;width:100%;max-width:44px;justify-self:center}
+:root[data-skin=mono] .grid{gap:4px!important}
+:root[data-skin=mono] .day{border-radius:11px!important;border:none!important;background:#1f1f22;color:#8e8e93;aspect-ratio:1/.88!important}
+:root[data-skin=mono] .day .d{font-size:15px}
 :root[data-skin=mono] .day[data-t]{background:var(--c)!important;color:#fff}
 :root[data-skin=mono] .day[data-t="w"]{background:#fff!important;color:#000!important}
 :root[data-skin=mono] .day[data-t="o"]{background:none!important;color:#5c5c61!important}
 :root[data-skin=mono] .day.we .d{color:inherit}
 :root[data-skin=mono] .day.today{box-shadow:inset 0 0 0 2px #fff}
-:root[data-skin=mono] .day[data-t].today{box-shadow:0 0 0 2px #161618,0 0 0 4px #fff}
+:root[data-skin=mono] .day[data-t].today{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #161618}
 :root[data-skin=mono] .day.np:not([data-t]){box-shadow:inset 0 0 0 1px #3a3a3e}
-:root[data-skin=mono] .day .mark.pts{background:#000;color:#fff;border-radius:6px}
+:root[data-skin=mono] .day .mark.pts{background:#000;color:#fff;border-radius:5px;font-size:10px;height:13px;line-height:13px;min-width:18px}
 :root[data-skin=mono] .day[data-t="w"] .mark.pts{background:#000;color:#fff}
 :root[data-skin=mono] .cal .hint{font-size:12px;color:#8e8e93}
 /* ремонты, график, показатели */
@@ -932,13 +935,18 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] .fx-bars{justify-content:space-around;gap:4px;border-bottom:1px dashed #3a3a3e}
 :root[data-skin=mono] .fx-bars i{flex:0 0 10px!important;border-radius:999px 999px 3px 3px!important}
 :root[data-skin=mono] .tiles-head{margin:6px 0 -2px!important}
-:root[data-skin=mono] .tiles-head span{text-transform:none;letter-spacing:0;font:700 20px/1.2 var(--font-display);color:#fff}
+:root[data-skin=mono] .tiles-head{flex-wrap:wrap;row-gap:6px}
+:root[data-skin=mono] .tiles-head span{text-transform:none;letter-spacing:0;font:700 16px/1.2 var(--font-display);color:#fff;white-space:nowrap}
 :root[data-skin=mono] .tiles-head .tq-btn{background:#2a2a2d!important;color:#fff!important;border:none!important}
-:root[data-skin=mono] .tile{padding:16px!important;min-height:120px;justify-content:flex-end}
+:root[data-skin=mono] .tile{padding:12px 13px!important;justify-content:flex-end;border-radius:20px!important;min-width:0}
+:root[data-skin=mono] .tile strong{font-size:22px!important}
+:root[data-skin=mono] .tile small,:root[data-skin=mono] .tile em{font-size:12px!important}
 :root[data-skin=mono] .tile small{color:#8e8e93!important;opacity:1!important}
 :root[data-skin=mono] .tile em{color:#8e8e93!important;opacity:1!important}
 :root[data-skin=mono] .tile strong{color:#fff!important}
-:root[data-skin=mono] .tile.ring{flex-direction:column!important;align-items:flex-start!important;justify-content:space-between}
+:root[data-skin=mono] .tile.ring{flex-direction:row!important;align-items:center!important;gap:10px!important}
+:root[data-skin=mono] .tile.ring .rg,:root[data-skin=mono] .tile.ring .rg svg{width:46px;height:46px}
+:root[data-skin=mono] .tile.ring .rg b{font-size:11px}
 :root[data-skin=mono] .tile.ring .rg circle#ptsRing{stroke:#fff}
 :root[data-skin=mono] .tile.ring .rg circle:not(#ptsRing){stroke:#2f2f33}
 :root[data-skin=mono] .tile.hot{background:var(--card)!important}
@@ -957,14 +965,14 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] #pane-set>details>summary{font:500 16px/1.3 var(--font-body)}
 /* парт-тайм и старший: дни-кружки */
 :root[data-skin=mono] .pt-top{background:none!important;border:none!important;box-shadow:none!important}
-:root[data-skin=mono] .pt-d{border:none!important;background:#232326;color:#8e8e93;border-radius:50%!important;aspect-ratio:1;height:auto!important}
+:root[data-skin=mono] .pt-d{border:none!important;background:#232326;color:#8e8e93;border-radius:11px!important;height:44px!important}
 :root[data-skin=mono] .pt-d.pad{background:none}
 :root[data-skin=mono] .pt-d.has{background:#fff!important}
 :root[data-skin=mono] .pt-d.has .dn,:root[data-skin=mono] .pt-d.has i{color:#000!important}
-:root[data-skin=mono] .pt-d .dn{left:0;right:0;top:7px;text-align:center}
-:root[data-skin=mono] .pt-d i{font-size:10.5px;bottom:8px}
+:root[data-skin=mono] .pt-d .dn{left:0;right:0;top:5px;text-align:center}
+:root[data-skin=mono] .pt-d i{font-size:10.5px;bottom:5px}
 :root[data-skin=mono] .pt-d.today{outline:none!important;box-shadow:inset 0 0 0 2px #fff}
-:root[data-skin=mono] .pt-d.has.today{box-shadow:0 0 0 2px #161618,0 0 0 4px #fff}
+:root[data-skin=mono] .pt-d.has.today{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #161618}
 :root[data-skin=mono] .pt-add,:root[data-skin=mono] .qcat .qb button{color:#fff}
 /* меню — плавающая графитовая панель, только значки */
 :root[data-skin=mono] .tabbar{border-radius:26px!important;background:rgba(28,28,30,.92)!important;border:1px solid var(--card-line)!important;box-shadow:0 12px 30px rgba(0,0,0,.6)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
