@@ -3960,10 +3960,9 @@ window.LOOK = (function(){
     if(sen){
       const mh=el("div","pt-mh"), nav=el("div","pt-nav"), pv=el("button","","‹"), nx=el("button","","›");
       pv.setAttribute("aria-label","Прошлый месяц"); nx.setAttribute("aria-label","Следующий месяц");
-      // раньше месяца повышения не листаем — там заработок механика, ему место на главном экране
-      const [fy0,fm0]=sen.from.split("-").map(Number), atFirst = y*12+m <= fy0*12+fm0-1;
-      pv.disabled=atFirst; if(atFirst) pv.style.opacity=".35";
-      pv.onclick=()=>{ if(atFirst) return; srView = m===0 ? {y:y-1,m:11} : {y, m:m-1}; renderSr(); };
+      // месяцы до повышения листаются (календарь виден), но сумм механика в них нет — они на главном экране
+      const [fy0,fm0]=sen.from.split("-").map(Number), before = y*12+m < fy0*12+fm0-1;
+      pv.onclick=()=>{ srView = m===0 ? {y:y-1,m:11} : {y, m:m-1}; renderSr(); };
       nx.onclick=()=>{ srView = m===11 ? {y:y+1,m:0} : {y, m:m+1}; renderSr(); };
       nav.append(pv, nx); mh.append(el("h2","", MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)+" "+y), nav); S.appendChild(mh);
       const c=calc(y,m), net=SC.payCfg(settings).ndfl, dm=months[key(y,m)]||{};
@@ -3973,7 +3972,7 @@ window.LOOK = (function(){
       const hero=el("div","pt-hero"), hr=el("div","pt-row");
       hr.append(el("span","pt-hl","Заработано за месяц"+(net ? " на руки" : "")), el("span","pt-hb", shifts(sCnt)));
       // только заработок старшего: ставка за его смены + премия старшего; всё, что до повышения, сюда не идёт
-      hero.append(hr, el("div","pt-hs num", fmtFull(netv(sBase+c.senBonus))), el("span","pt-hl", "оклад "+fmtFull(netv(sBase))+" + премия "+fmtFull(netv(c.senBonus))));
+      hero.append(hr, el("div","pt-hs num", fmtFull(netv(sBase+c.senBonus))), el("span","pt-hl", before ? "до повышения — заработок механика на главном экране" : "оклад "+fmtFull(netv(sBase))+" + премия "+fmtFull(netv(c.senBonus))));
       S.appendChild(hero);
       // Сегодня
       if(isCur && senDay(y,m,now.getDate())){
@@ -3992,8 +3991,9 @@ window.LOOK = (function(){
       for(let d=1; d<=dim; d++){
         const t=SC.tpOn(days[d], y, m, d), paid = t && t!=="o" ? SC.payOn(st, t, y, m, d) : 0, sd=senDay(y,m,d);
         const a = paid && sd ? paid*(1+(inBonus(t) ? sen.pct/100 : 0)) : 0;   // до повышения — без сумм
-        const b=el("button","pt-d"+(a ? " has" : "")+(isCur && d===now.getDate() ? " today" : "")); b.type="button";
-        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a))))); else if(t) b.appendChild(el("i","", T[t].name.slice(0,3).toLowerCase()));
+        const mech = !sd && t && t!=="o";   // смена до повышения: видна, но без суммы
+        const b=el("button","pt-d"+(a || mech ? " has" : "")+(isCur && d===now.getDate() ? " today" : "")); b.type="button";
+        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a))))); else if(t && !mech) b.appendChild(el("i","", T[t].name.slice(0,3).toLowerCase()));
         b.setAttribute("aria-label", d+" "+GEN[m]+(t ? ", "+T[t].name.toLowerCase() : "")+(a ? ", "+Math.round(netv(a))+" рублей" : ""));
         // Нажатие: пусто → смена → выходной → пусто
         b.onclick=()=>{ const k=key(y,m), dd=Object.assign({}, months[k]||{}), cur=dd[d];
