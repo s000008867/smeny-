@@ -942,10 +942,31 @@ window.LOOK = (function(){
     "header.month .icon-btn,.pt-nav button{background:#fff!important;border:none!important;box-shadow:0 2px 8px rgba(60,38,20,.15)}",
     ".qcat .qb button,.pt-add,.tf{background:rgba(255,255,255,.58)!important;border-color:rgba(255,255,255,.8)!important}.qcat .qb button b{color:#145f4f}"
   ].join("");
+  // ---------- «Чёрно-белый»: светло-серый фон с мягкими белыми волнами, белые карточки, чёрные акценты ----------
+  const MONO_BG = "radial-gradient(55% 28% at 85% 6%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 100%),radial-gradient(60% 22% at 5% 38%,rgba(255,255,255,.8) 0%,rgba(255,255,255,0) 100%),radial-gradient(50% 26% at 95% 70%,rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 100%),radial-gradient(70% 30% at 20% 100%,rgba(200,200,206,.55) 0%,rgba(200,200,206,0) 100%),linear-gradient(180deg,#e4e4e7 0%,#ececee 55%,#e2e2e5 100%)";
+  const MONO_CSS = [
+    "body{background:#e8e8eb!important}body::before{content:'';position:fixed;inset:0;z-index:-1;background:"+MONO_BG+";pointer-events:none}.pt-screen{background:"+MONO_BG+"!important}",
+    ":root[data-skin=mono]{--ink:#111113;--ink-fg:#ffffff;--pill:#ffffff;--hero:#151517;--hero-fg:#ffffff;--tb-bg:#ffffff;--tb-fg:#8a8a90;--ind:#111113;--ind-fg:#ffffff}",
+    CARD+",.pt-card,.pt-tile,header.month,.pt-top,.fx-pills{border-color:rgba(255,255,255,.9)!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px rgba(0,0,0,.06)}",
+    ".tabbar{border-color:#ffffff!important;box-shadow:0 12px 32px rgba(0,0,0,.14)}.tb-ind,.tb-hi{border-radius:16px!important}",
+    ".todaycard,.fx-k-hero,.pt-hero{box-shadow:0 14px 32px rgba(0,0,0,.22)!important}",
+    ".save-btn{background:#111113!important;color:#fff!important;border-color:#111113!important}.ghost-btn{background:#fff!important;border-color:#e3e3e6!important}",
+    "header.month .icon-btn,.pt-nav button{background:#fff!important;border:none!important;box-shadow:0 2px 8px rgba(0,0,0,.08)}",
+    ".fx-av{background:#111113!important;color:#fff!important}",
+    // график баллов: «норма» — чёрный, «ниже» — серый
+    "#fxBars i[style*='--ink'],.fx-leg i[style*='--ink']{background:#c3c3c8!important}",
+    ".pane.blur-in{animation:none!important}.pane.blur-in>*{animation:duskIn .5s cubic-bezier(.2,.7,.2,1) both}",
+    ".pane.blur-in>*:nth-child(2){animation-delay:.05s}.pane.blur-in>*:nth-child(3){animation-delay:.1s}.pane.blur-in>*:nth-child(4){animation-delay:.15s}.pane.blur-in>*:nth-child(5){animation-delay:.2s}.pane.blur-in>*:nth-child(n+6){animation-delay:.25s}"
+  ].join("");
   const themes = {
+    // «Чёрно-белый» — основной вид с декабря 2026: белые карточки на светло-сером фоне, чёрная главная карточка и кнопки
+    mono:{nm:"Чёрно-белый", sub:"основной вид", s:"light", d:"Inter", b:"Inter", r:"soft", hdr:"#e6e6e9", pvbg:MONO_BG,
+      c:{bg:"#e8e8eb",surface:"rgba(255,255,255,0.9)",fg:"#111113",muted:"#6b6b72",line:"#e3e3e6",accent:"#111113",accentFg:"#ffffff",weekend:"#d23b3b",
+         extra:"#2f6fdb",sick:"#8b5cf6",absent:"#e5484d",off:"#ececef",offFg:"#3a3a3f",mid:"#c27a00",hot:"#111113",hotFg:"#ffffff"},
+      css:MONO_CSS},
     // «Тёплое стекло» — основной вид: матовые карточки на размытом тёплом фоне, бирюзовый акцент, чёрные кнопки,
     // плавающее меню и переходы «из размытия». Вся перестройка экрана — в FROST_CSS ниже.
-    frost:{nm:"Тёплое стекло", sub:"основной вид", s:"light", d:"Inter", b:"Inter", r:"soft", hdr:"#8f6c4c", pvbg:WARM.replace(" fixed",""),
+    frost:{nm:"Тёплое стекло", sub:"матовое, тёплое", s:"light", d:"Inter", b:"Inter", r:"soft", hdr:"#8f6c4c", pvbg:WARM.replace(" fixed",""),
       c:{bg:"#ebe0d1",surface:"rgba(255,255,255,0.42)",fg:"#231a12",muted:"#4f3f31",line:"rgba(255,255,255,0.62)",accent:"#1f9478",accentFg:"#ffffff",weekend:"#a8431c",
          extra:"#1d5fa8",sick:"#7a4fb0",absent:"#c62828",off:"rgba(255,255,255,0.45)",offFg:"#3d3024",mid:"#a35f00",hot:"#e8552f",hotFg:"#ffffff"},
       css:FROST_CSS},
@@ -1011,8 +1032,10 @@ window.LOOK = (function(){
     return {nm:"Своя", sub:"ваш цвет и фон", s:B.s, d:ct.d||undefined, b:ct.b||undefined,
       c:Object.assign({bg:B.bg,surface:B.surface,fg:B.fg,muted:B.muted,line:B.line,accent:a,accentFg:fgOn,off:B.off,offFg:B.offFg}, S)};
   }
-  let cur = {t:"frost", f:"auto"};   // по умолчанию — «Тёплое стекло»; выбранная в «Оформлении» тема запоминается
+  let cur = {t:"mono", f:"auto"};   // по умолчанию — «Чёрно-белый»; выбранная в «Оформлении» тема запоминается
   try{ const j=JSON.parse(localStorage.getItem("salary:look")||"null"); if(j){ if(themes[j.t]) cur.t=j.t; if(fonts[j.f]) cur.f=j.f; } }catch(e){}
+  // Переход на новый вид (декабрь 2026): у кого стояло прежнее основное «Тёплое стекло» — один раз ставим «Чёрно-белый»
+  try{ if(localStorage.getItem("salary:look2")!=="1"){ if(cur.t==="frost") cur.t="mono"; localStorage.setItem("salary:look2","1"); localStorage.setItem("salary:look", JSON.stringify(cur)); } }catch(e){}
   // «День и вечер»: после заката по Москве — «Вечернее стекло», днём — «Тёплое стекло».
   // Восход и закат — примерно, по месяцам (часы с долями): январь…декабрь
   const RISE=[9,8.3,7,5.8,4.5,3.8,4.2,5.3,6.5,7.5,8.3,9], SET=[16.5,17.5,18.5,20,21,21.5,21.3,20.3,19,17.5,16.3,16];
@@ -1020,7 +1043,7 @@ window.LOOK = (function(){
   const resolved = () => cur.t==="daynight" ? (evening() ? "dusk" : "frost") : cur.t;
   let dnTimer=null;
   function apply(){
-    const rt=resolved(), th=themes[rt]||themes.frost, fo=fonts[cur.f]||fonts.auto, root=document.documentElement;
+    const rt=resolved(), th=themes[rt]||themes.mono, fo=fonts[cur.f]||fonts.auto, root=document.documentElement;
     clearInterval(dnTimer); if(cur.t==="daynight") dnTimer=setInterval(()=>{ if(document.documentElement.dataset.skin!==resolved()) apply(); }, 5*60e3);
     const tg=(window.Telegram && window.Telegram.WebApp) || null, inTg=!!(tg && tg.initData);
     const tgv = v => { try{ return !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v)); }catch(e){ return false; } };
