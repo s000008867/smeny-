@@ -871,9 +871,9 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] #pane-main>.fx-row,:root[data-skin=mono] #pane-main .fx-side{display:contents!important}
 :root[data-skin=mono] #pane-main>.fx-greet{display:none!important}
 :root[data-skin=mono] #pane-main .todaycard{order:1;grid-column:auto;margin:0!important;padding:13px!important;min-width:0}
-:root[data-skin=mono] #pane-main>.total{order:2;grid-column:auto;padding:13px!important;justify-content:flex-end;position:relative;min-width:0;padding-top:58px!important}
+:root[data-skin=mono] #pane-main>.total{order:2;grid-column:auto;padding:13px!important;justify-content:flex-start;position:relative;min-width:0}
 :root[data-skin=mono] #pane-main:has(#today[hidden])>.total{grid-column:1/-1}
-:root[data-skin=mono] #pane-main .fx-mini{order:3;grid-column:1/-1}
+:root[data-skin=mono] #pane-main .fx-mini{order:3;grid-column:auto}
 :root[data-skin=mono] #pane-main>.cal{order:4}
 :root[data-skin=mono] #pane-main>.fx-rep{order:5}
 :root[data-skin=mono] #pane-main>.fx-chart{order:6}
@@ -888,17 +888,17 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] .todaycard .tf{font-size:11px!important;padding:3px 8px!important;white-space:nowrap}
 :root[data-skin=mono] .todaycard .tf,:root[data-skin=mono] .todaycard .chip{background:#2c2c30!important;border:none!important;border-radius:999px!important;color:#e5e5ea!important}
 /* «Заработано за месяц» — квадрат: подпись внизу, кнопки-кружки сверху справа */
-:root[data-skin=mono] .total .label{font-size:12px;letter-spacing:0;text-transform:none;color:#8e8e93;order:2}
-:root[data-skin=mono] .total .value{font-size:clamp(20px,6.4vw,28px)!important;white-space:nowrap;letter-spacing:-.03em;font-weight:700;order:1;color:#fff}
-:root[data-skin=mono] .total .sub{font-size:12px;color:#8e8e93;order:3}
-:root[data-skin=mono] .fx-acts{position:absolute;top:12px;right:12px;display:flex;gap:6px;margin:0}
+:root[data-skin=mono] .total .label{font-size:12px;letter-spacing:0;text-transform:none;color:#8e8e93;order:0;padding-right:78px;min-height:34px;display:flex;align-items:center;line-height:1.2}
+:root[data-skin=mono] .total .value{margin-top:6px;font-size:clamp(20px,6.4vw,28px)!important;white-space:nowrap;letter-spacing:-.03em;font-weight:700;order:1;color:#fff}
+:root[data-skin=mono] .total .sub{font-size:12px;color:#8e8e93;order:3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-skin=mono] .fx-acts{position:absolute;top:13px;right:12px;display:flex;gap:6px;margin:0!important}
 :root[data-skin=mono] #pane-main:has(#today[hidden]) .fx-acts{top:14px}
 :root[data-skin=mono] .fx-acts button{width:34px;height:34px;padding:0;border-radius:50%!important;background:#2c2c30!important;color:#fff!important;border:none!important;font-size:0!important;gap:0}
 :root[data-skin=mono] .fx-acts button svg{width:17px;height:17px}
 /* строки: подпись слева, число справа за чертой */
-:root[data-skin=mono] .fx-mini{flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px!important;border-radius:18px!important;min-width:0}
-:root[data-skin=mono] .fx-mini small{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-weight:500}
-:root[data-skin=mono] .fx-mini b{font-size:18px;border-left:1px solid var(--sep);padding-left:12px;min-width:64px;text-align:right;white-space:nowrap}
+:root[data-skin=mono] .fx-mini{flex-direction:column!important;align-items:flex-start;justify-content:center;gap:2px;padding:10px 13px!important;border-radius:18px!important;min-width:0}
+:root[data-skin=mono] .fx-mini small{font-size:12px;color:#8e8e93!important;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-weight:500}
+:root[data-skin=mono] .fx-mini b{font-size:20px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* календарь — точки и кружки */
 :root[data-skin=mono] .cal{padding:12px 10px!important;margin-inline:0!important;min-width:0}
 :root[data-skin=mono] .brushes{gap:5px;flex-wrap:wrap}
@@ -939,7 +939,10 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] .tile small{color:#8e8e93!important;opacity:1!important}
 :root[data-skin=mono] .tile em{color:#8e8e93!important;opacity:1!important}
 :root[data-skin=mono] .tile strong{color:#fff!important}
-:root[data-skin=mono] .tile.ring{flex-direction:row!important;align-items:center!important;gap:10px!important}
+:root[data-skin=mono] .tile.ring{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important}
+:root[data-skin=mono] .tile.ring>div{min-width:0}
+:root[data-skin=mono] .tile em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+:root[data-skin=mono] .tile strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 :root[data-skin=mono] .tile.ring .rg,:root[data-skin=mono] .tile.ring .rg svg{width:46px;height:46px}
 :root[data-skin=mono] .tile.ring .rg b{font-size:11px}
 :root[data-skin=mono] .tile.ring .rg circle#ptsRing{stroke:#fff}
@@ -975,6 +978,15 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] .tb-hi{border-radius:16px!important;color:#fff!important}
 :root[data-skin=mono] nav.tabbar[role] button{color:#8e8e93!important}
 :root[data-skin=mono] nav.tabbar[role] button[aria-selected="true"]{color:#fff!important}
+/* детализация «Итого» — с полями внутри карточки */
+:root[data-skin=mono] .breakdown{padding:14px 16px!important;gap:8px 12px;font-size:14px}
+:root[data-skin=mono] .breakdown dt{color:#8e8e93}
+:root[data-skin=mono] .breakdown .sum{border-top-color:var(--sep)}
+:root[data-skin=mono] .photo{padding:12px!important}
+:root[data-skin=mono] .photo .hint{font-size:12px;margin:8px 4px 0}
+:root[data-skin=mono] .savebar{gap:10px}
+:root[data-skin=mono] .savebar .save-btn{padding:9px 16px!important;font-size:14px}
+:root[data-skin=mono] .savebar .save-state{font-size:12px;color:#8e8e93;min-width:0}
 </style>
 <script>
 // Оформление: темы и шрифты. Применяется до отрисовки страницы, чтобы не было вспышки.
