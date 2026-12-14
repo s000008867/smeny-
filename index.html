@@ -1525,12 +1525,12 @@ window.LOOK = (function(){
 <div class="pt-screen" id="ptScreen" role="dialog" aria-label="Парт-тайм" hidden></div>
 <div class="pt-screen" id="srScreen" role="dialog" aria-label="Старший механик" hidden></div>
 
-<nav class="tabbar has-sr" role="tablist" aria-label="Разделы">
+<nav class="tabbar" role="tablist" aria-label="Разделы">
   <i class="tb-ind" id="tbInd" aria-hidden="true"></i>
   <i class="tb-hi" id="tbHi" aria-hidden="true"><b id="tbHiIn"></b></i>
   <button role="tab" data-tab="main" aria-label="Календарь" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Календарь</span></button>
   <button type="button" class="tb-pt" id="tbPt" aria-label="Парт-тайм"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l3 11.5M5.5 17.5 9 9h7l-4 8.5H5.5M9 9 7.5 6H6"/></svg>Парт-тайм</button>
-  <button type="button" class="tb-sr" id="tbSr" aria-label="Старший механик"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Старший</button>
+  <button type="button" class="tb-sr" id="tbSr" aria-label="Старший механик" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Старший</button>
   <button role="tab" data-tab="money" aria-label="Деньги" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v4"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H20V9H5.5A2.5 2.5 0 0 1 3 7.5z"/><circle cx="16" cy="14.5" r="1.3" fill="currentColor"/></svg><span>Деньги</span></button>
   <button role="tab" data-tab="stat" aria-label="Статистика" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Статистика</span></button>
   <button role="tab" data-tab="set" aria-label="Настройки" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Настройки</span></button>
@@ -2359,7 +2359,11 @@ window.LOOK = (function(){
   }
   ["rate","pct","minPts","maxPts"].forEach(id=>$(id).addEventListener("input", onRate));
   // Должность «старший механик» включается в своём разделе (кнопка ★ внизу), здесь — только перерисовка
-  function renderSen(){ try{ renderSr(); }catch(e){} }
+  function renderSen(){
+    const on=!!stOpts().sen;
+    $("tbSr").hidden=!on; document.querySelector(".tabbar").classList.toggle("has-sr", on); try{ moveInd(); }catch(e){}
+    if(!on && !$("srScreen").hidden) srClose(); else try{ renderSr(); }catch(e){}
+  }
 
   function applySettings(s){
     if(!s) return;
@@ -2382,7 +2386,7 @@ window.LOOK = (function(){
     if(typeof s.mfmt==="string") settings.mfmt = s.mfmt;
     if(s.notifs && typeof s.notifs==="object") settings.notifs = Object.assign({}, s.notifs);
     if(typeof s.pauseUntil==="string") settings.pauseUntil = s.pauseUntil;
-    if(s.sen && typeof s.sen==="object" && /^\d{4}-\d{2}-\d{2}$/.test(s.sen.from||"")) settings.sen = {from:s.sen.from, rate: okNum(s.sen.rate) ? +s.sen.rate : SC.SEN.rate, pct: okNum(s.sen.pct) ? +s.sen.pct : SC.SEN.pct};
+    if(s.sen && typeof s.sen==="object" && /^\d{4}-\d{2}-\d{2}$/.test(s.sen.from||"") && okNum(s.sen.rate) && okNum(s.sen.pct)) settings.sen = {from:s.sen.from, rate:+s.sen.rate, pct:+s.sen.pct};
     else if("sen" in s) delete settings.sen;
     if(s.pt && typeof s.pt==="object") settings.pt = Object.assign({}, s.pt);
     if(typeof s.mascot==="string"){ settings.mascot = s.mascot; try{ localStorage.setItem("salary:masc", s.mascot); }catch(e){} }
@@ -3811,25 +3815,11 @@ window.LOOK = (function(){
       tiles.append(t1, t2); S.appendChild(tiles);
       if(c.bonusDays){ const mc=el("div","pt-card"); mc.append(el("span","pt-lbl","Смены механика в этом периоде"), el("p","pt-sub", shifts(c.bonusDays)+" до повышения считаются по баллам: премия "+pctTxt(c.bonusPct)+" — "+fmtFull(netv(c.bonus-c.senBonus))+". Баллы за них вносятся как раньше.")); S.appendChild(mc); }
     }
-    // Условия: дата, оплата за смену, премия
-    const cc=el("div","pt-card"); cc.appendChild(el("span","pt-lbl", sen ? "Условия" : "Включить раздел"));
-    const box=el("div","sr-in");
-    const fld=(lbl, type, val, cls, attrs)=>{ const l=el("label",cls||"",lbl), i=document.createElement("input"); i.type=type; i.value=val; Object.assign(i, attrs||{}); l.appendChild(i); box.appendChild(l); return i; };
-    const nx1=new Date(now.getFullYear(), now.getMonth()+1, 1);
-    const fFrom=fld("С даты","date", sen ? sen.from : iso(nx1), "wide");
-    const fRate=fld("Оплата за смену, ₽","number", sen ? sen.rate : SC.SEN.rate, "", {inputMode:"numeric", min:0, step:10});
-    const fPct=fld("Премия от смен, %","number", sen ? sen.pct : SC.SEN.pct, "", {inputMode:"decimal", min:0, step:1});
-    cc.appendChild(box);
-    const apply=()=>{ const r=parseFloat(fRate.value), p=parseFloat(fPct.value);
-      settings.sen={from: fFrom.value || iso(nx1), rate: isFinite(r)&&r>=0 ? r : SC.SEN.rate, pct: isFinite(p)&&p>=0 ? p : SC.SEN.pct};
-      if(!sen && settings.sen.from > iso(new Date(now.getFullYear(), now.getMonth(), now.getDate()))){ const [fy,fm]=settings.sen.from.split("-").map(Number); srView={y:fy, m:fm-1}; }
-      render(); saveSettings(); renderSr(); };
-    if(sen){ [fFrom,fRate,fPct].forEach(i=>i.addEventListener("change", apply));
-      cc.appendChild(el("p","pt-sub","До этой даты всё считается как у механика. С неё — оплата старшего, премия — процент от оплаты смен, баллы не нужны."));
-      const off=el("button","pt-undo","Я не старший механик"); off.type="button"; off.onclick=()=>{ delete settings.sen; renderSen(); render(); saveSettings(); srClose(); }; cc.appendChild(off);
-    } else { cc.appendChild(el("p","pt-sub","Укажите, с какого числа вы старший механик. До этой даты всё считается как сейчас, с неё — оплата старшего и премия процентом от смен, без баллов."));
-      const on=el("button","save-btn","Я старший механик"); on.type="button"; on.onclick=apply; cc.appendChild(on); }
-    S.appendChild(cc);
+    // Условия выдаёт владелец бота (вход через Telegram) — здесь только посмотреть
+    if(sen){ const cc=el("div","pt-card"); cc.appendChild(el("span","pt-lbl","Условия"));
+      cc.appendChild(el("p","pt-sub","С "+sen.from.split("-").reverse().join(".")+" · "+fmtFull(sen.rate)+" за смену · премия "+pctTxt(sen.pct)+" от оплаты смен, без баллов. До этой даты всё считается как у механика."));
+      cc.appendChild(el("p","pt-sub2","Раздел и условия открывает владелец бота. Видны только вам."));
+      S.appendChild(cc); }
   }
   $("tbSr").onclick = srOpen;
 
@@ -4415,6 +4405,11 @@ window.LOOK = (function(){
     if(notifOn) scheduleSync();
     pullServer();
     // Отметка «календарь открыт» — для статистики владельца бота (имя и время входа, без баллов и зарплаты)
+    // Раздел «Старший механик»: бот проверяет подпись Telegram и отдаёт условия, только если раздел вам открыт
+    if(API_URL && miniApp){ try{ fetch(API_URL.replace(/\/$/,"")+"/senior", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData: tg.initData})})
+      .then(r=>r.json()).then(j=>{ if(!j || !j.ok) return; const was=JSON.stringify(settings.sen||null);
+        if(j.sen) settings.sen={from:j.sen.from, rate:+j.sen.rate, pct:+j.sen.pct}; else delete settings.sen;
+        if(JSON.stringify(settings.sen||null)!==was){ saveSettings(); render(); } renderSen(); }).catch(()=>{}); }catch(e){} }
     if(API_URL && miniApp){ try{ fetch(API_URL.replace(/\/$/,"")+"/hello", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData: tg.initData, appUrl: location.origin+location.pathname})}).catch(()=>{}); }catch(e){} }
     try{ ptMigrate(); }catch(e){}
     dataReady = true;

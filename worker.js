@@ -581,6 +581,10 @@ async function handleMessage(env, msg) {
     const owner = await env.DB.get("owner");
     if (owner && owner === String(chatId)) return send(env, chatId, await textUsers(env));
   }
+  if (cmd === "/senior" || cmd === "/senior_pay" || cmd === "/senior_off") {
+    const owner = await env.DB.get("owner");
+    if (owner && owner === String(chatId)) return send(env, chatId, await senCommand(env, cmd, text.split(/\s+/).slice(1)), null);
+  }
   if (cmd === "/donate" || cmd === "поддержать" || /^\/start\s+donate/i.test(text)) return send(env, chatId, DONATE_HEAD, null, null, donateKb());
   if (cmd === "/paysupport") return send(env, chatId, "💳 <b>Вопрос по оплате</b>\nНапишите сюда, что случилось, начав со слова «оплата» — разработчик ответит. Ошибочный платёж вернём полностью.", null);
   if (/^оплата\b/i.test(text)) {
@@ -745,6 +749,44 @@ function agoText(ms) {
   if (diff < 7) return diff + " дн. назад";
   return String(d.getUTCDate()).padStart(2, "0") + "." + String(d.getUTCMonth() + 1).padStart(2, "0");
 }
+// ---------- раздел «Старший механик»: доступ выдаёт владелец, условия хранятся только здесь (в коде их нет — NDA) ----------
+async function senGet(env) { let v = null; try { v = JSON.parse((await env.DB.get("sen")) || "null"); } catch (e) {} return Object.assign({ cfg: null, users: {} }, v || {}); }
+const senDate = t => { const m = String(t || "").match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : null; };
+const senDd = iso => iso.split("-").reverse().join(".");
+// Кому открыт раздел: id из /users или @имя (ищем среди тех, кто открывал календарь или писал боту)
+async function senWho(env, arg) {
+  if (/^\d{3,}$/.test(arg || "")) { let s = null; try { s = JSON.parse((await env.DB.get(seenKey(arg))) || "null"); } catch (e) {} return { id: +arg, name: s ? (s.name || (s.un ? "@" + s.un : "")) : "" }; }
+  const un = String(arg || "").replace(/^@/, "").toLowerCase(); if (!un) return null;
+  for (const k of await listPrefix(env, "s:")) { try { const v = JSON.parse((await env.DB.get(k)) || "null"); if (v && (v.un || "").toLowerCase() === un) return { id: v.id, name: v.name || "@" + v.un }; } catch (e) {} }
+  return null;
+}
+const SEN_HELP = "Команды:\n<code>/senior_pay 7000 25</code> — оплата за смену и % премии от смен\n<code>/senior 123456789 01.01.2027</code> — открыть раздел (id из /users или @имя) с даты\n<code>/senior_off 123456789</code> — закрыть раздел";
+async function senCommand(env, cmd, args) {
+  const S = await senGet(env);
+  if (cmd === "/senior_pay") {
+    const r = parseFloat(String(args[0] || "").replace(",", ".")), p = parseFloat(String(args[1] || "").replace(",", "."));
+    if (!(r > 0) || !(p >= 0)) return "Пример: <code>/senior_pay 7000 25</code> — оплата за смену, ₽ и премия от смен, %.";
+    S.cfg = { rate: r, pct: p }; await env.DB.put("sen", JSON.stringify(S));
+    return "✅ Условия старшего: " + money(r) + " за смену, премия " + f1(p) + "% от смен. Обновятся у всех при следующем открытии календаря.";
+  }
+  if (cmd === "/senior_off") {
+    const w = await senWho(env, args[0]); if (!w || !S.users[w.id]) return "Не нашёл такого в списке.\n\n" + SEN_HELP;
+    delete S.users[w.id]; await env.DB.put("sen", JSON.stringify(S));
+    return "Раздел закрыт: " + esc(w.name || "id " + w.id) + ". Пропадёт при следующем открытии календаря.";
+  }
+  if (cmd === "/senior" && args[0]) {
+    const w = await senWho(env, args[0]); if (!w) return "Не нашёл человека. Укажите id из /users или @имя.\n\n" + SEN_HELP;
+    const from = args[1] ? senDate(args[1]) : null; if (args[1] && !from) return "Дата — в виде 01.01.2027.";
+    const t = mskNow(), d0 = from || (t.m === 11 ? (t.y + 1) + "-01-01" : t.y + "-" + String(t.m + 2).padStart(2, "0") + "-01");
+    S.users[w.id] = { from: d0, name: w.name || "" }; await env.DB.put("sen", JSON.stringify(S));
+    try { await send(env, w.id, "⭐ <b>Вам открыт раздел «Старший механик»</b>\nОткройте календарь — внизу появится кнопка ★.", null); } catch (e) {}
+    return "✅ Раздел открыт: " + esc(w.name || "id " + w.id) + " с " + senDd(d0) + "." + (S.cfg ? "" : "\n⚠️ Условия ещё не заданы: <code>/senior_pay 7000 25</code>");
+  }
+  const L = Object.entries(S.users);
+  return "⭐ <b>Старшие механики</b>\n" + (S.cfg ? "Условия: " + money(S.cfg.rate) + " за смену, премия " + f1(S.cfg.pct) + "%" : "Условия не заданы") +
+    "\n" + (L.length ? L.map(([id, v]) => "• " + esc(v.name || "без имени") + " · id " + id + " · с " + senDd(v.from)).join("\n") : "Пока никого") + "\n\n" + SEN_HELP;
+}
+
 async function textUsers(env) {
   const seen = {}, keys = await listPrefix(env, "s:");
   for (const k of keys) { try { const v = JSON.parse((await env.DB.get(k)) || "null"); if (v) seen[v.id] = v; } catch (e) {} }
@@ -758,7 +800,7 @@ async function textUsers(env) {
   let out = "👥 <b>Пользователи «Смен»: " + list.length + "</b>"; out += "\nСегодня заходили: " + today + " · за 7 дней: " + week + "\nС уведомлениями: " + withNotif + "\n";
   list.forEach((x, i) => {
     if (out.length > 3700) return;
-    const who = esc(x.name || "без имени") + (x.un ? " (@" + esc(x.un) + ")" : "") + (!x.name && !x.un ? " · id " + x.id : "");
+    const who = esc(x.name || "без имени") + (x.un ? " (@" + esc(x.un) + ")" : "") + " · id " + x.id;
     const extra = [agoText(x.last), notif[x.id] ? "🔔" : "", x.app || "", x.opens ? x.opens + " откр." : ""].filter(Boolean).join(" · ");
     out += "\n" + (i + 1) + ". " + who + " — " + extra;
   });
@@ -821,6 +863,15 @@ export default {
       const app = typeof body.appUrl === "string" ? (body.appUrl.includes("smeny-team") ? "команда" : "личная") : "";
       try { await touchSeen(env, user, "open", app); } catch (e) {}
       return json({ ok: true });
+    }
+
+    // Раздел «Старший механик»: открыт ли он этому человеку (проверка подписи Telegram) и его условия
+    if (url.pathname === "/senior" && request.method === "POST") {
+      let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: "bad_json" }, 400); }
+      const user = await verifyInitData(body.initData, env.BOT_TOKEN);
+      if (!user || !user.id) return json({ ok: false, error: "auth" }, 401);
+      const S = await senGet(env), me = S.users[user.id];
+      return json({ ok: true, sen: me && S.cfg ? { from: me.from, rate: S.cfg.rate, pct: S.cfg.pct } : null });
     }
 
     // Календарь забирает баллы, присланные в чат
