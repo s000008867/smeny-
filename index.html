@@ -2360,7 +2360,7 @@ window.LOOK = (function(){
   ["rate","pct","minPts","maxPts"].forEach(id=>$(id).addEventListener("input", onRate));
   // Должность «старший механик» включается в своём разделе (кнопка ★ внизу), здесь — только перерисовка
   function renderSen(){
-    const on=!!stOpts().sen;
+    const on=!!stOpts().sen || senNeed;
     $("tbSr").hidden=!on; document.querySelector(".tabbar").classList.toggle("has-sr", on); try{ moveInd(); }catch(e){}
     if(!on && !$("srScreen").hidden) srClose(); else try{ renderSr(); }catch(e){}
   }
@@ -3750,8 +3750,29 @@ window.LOOK = (function(){
   const bikesW = n => n+" "+(n%10===1 && n%100!==11 ? "байк" : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? "байка" : "байков");
   const todayId = () => ds(now.getFullYear(), now.getMonth(), now.getDate());
   // ======== Раздел «Старший механик»: отдельный экран, как у парт-тайма ========
-  let srView = null;
-  function srOpen(){
+  let srView = null, senNeed = false;   // senNeed: раздел открыт владельцем, но код входа ещё не введён
+  // Вход: только в Telegram (бот знает аккаунт), по коду один раз, дальше — Face ID при каждом входе
+  async function srOpen(){
+    if(!miniApp){ status("Раздел «Старший механик» открывается только в Telegram.", true); return; }
+    if(!stOpts().sen){ if(senNeed) srShow(); return; }
+    if(!(await srBio())) return;
+    srShow();
+  }
+  async function srBio(){
+    const b=await bmInit();
+    if(!b || !b.isBiometricAvailable) return true;   // телефон без Face ID / отпечатка — хватает входа по коду
+    if(!b.isAccessGranted){
+      if(b.isAccessRequested){ status("Разрешите Face ID для бота в настройках Telegram — без него раздел не откроется.", true); try{ b.openSettings(); }catch(e){} return false; }
+      const g=await new Promise(res=>{ try{ b.requestAccess({reason:"Face ID для входа в раздел «Старший механик»"}, ok=>res(!!ok)); }catch(e){ res(false); } });
+      if(!g){ status("Без Face ID раздел не откроется.", true); return false; }
+    }
+    const ok=await bmAuth("Вход в раздел «Старший механик»");
+    if(!ok) status("Face ID не подтверждён — раздел закрыт.", true);
+    return ok;
+  }
+  // Свернули приложение — раздел закрывается, снова откроется только по Face ID
+  document.addEventListener("visibilitychange", ()=>{ if(document.hidden && !$("srScreen").hidden) srClose(); });
+  function srShow(){
     srView = {y:now.getFullYear(), m:now.getMonth()};
     // до повышения — сразу первый месяц в новой должности
     const sn=stOpts().sen; if(sn && sn.from > iso(new Date(now.getFullYear(), now.getMonth(), now.getDate()))){ const [fy,fm]=sn.from.split("-").map(Number); srView={y:fy, m:fm-1}; }
@@ -3771,6 +3792,30 @@ window.LOOK = (function(){
     const top=el("div","pt-top"), back=el("button","pt-back","‹ Смены"); back.type="button"; back.onclick=srClose;
     const ttl=el("div","pt-ttl"); ttl.append(el("b","","Старший механик"), el("small","", sen ? "с "+dShort((([yy,mm,dd])=>({y:yy,m:mm-1,d:dd}))(sen.from.split("-").map(Number)))+" "+sen.from.slice(0,4) : "должность не указана"));
     top.append(back, ttl, el("span")); S.appendChild(top);
+    if(!sen && senNeed){
+      const cc=el("div","pt-card"); cc.appendChild(el("span","pt-lbl","Вход в раздел"));
+      cc.appendChild(el("p","pt-sub","Введите код, который дал владелец. Код работает только с вашего аккаунта Telegram и один раз — дальше вход по Face ID."));
+      const box=el("div","sr-in"), l=el("label","wide","Код"), inp=document.createElement("input");
+      inp.type="tel"; inp.inputMode="numeric"; inp.autocomplete="one-time-code";   /* tel — системные цифры, а не своя клавиатура приложения */ inp.maxLength=6; inp.placeholder="000000"; l.appendChild(inp); box.appendChild(l); cc.appendChild(box);
+      const msg=el("p","pt-sub2",""), go=el("button","save-btn","Войти"); go.type="button";
+      go.onclick=async ()=>{
+        const code=inp.value.replace(/\D/g,""); if(code.length!==6){ msg.textContent="Код — 6 цифр."; return; }
+        go.disabled=true; msg.textContent="Проверяю…";
+        try{
+          const r=await fetch(API_URL.replace(/\/$/,"")+"/senior", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData: tg.initData, code})});
+          const j=await r.json();
+          if(j && j.ok && j.sen){
+            settings.sen={from:j.sen.from, rate:+j.sen.rate, pct:+j.sen.pct}; senNeed=false; saveSettings(); render(); renderSen();
+            srClose(); if(await srBio()) srShow(); return;
+          }
+          msg.textContent = j && j.error==="locked" ? "Слишком много попыток — код заблокирован. Попросите у владельца новый." : j && j.error==="code" ? "Неверный код. Осталось попыток: "+j.left+"." : "Не получилось проверить код. Попробуйте ещё раз.";
+        }catch(e){ msg.textContent="Нет связи с ботом. Попробуйте ещё раз."; }
+        go.disabled=false;
+      };
+      inp.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } });
+      cc.append(go, msg); S.appendChild(cc); setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 50);
+      return;
+    }
     if(sen){
       const mh=el("div","pt-mh"), nav=el("div","pt-nav"), pv=el("button","","‹"), nx=el("button","","›");
       pv.setAttribute("aria-label","Прошлый месяц"); nx.setAttribute("aria-label","Следующий месяц");
@@ -4407,7 +4452,7 @@ window.LOOK = (function(){
     // Отметка «календарь открыт» — для статистики владельца бота (имя и время входа, без баллов и зарплаты)
     // Раздел «Старший механик»: бот проверяет подпись Telegram и отдаёт условия, только если раздел вам открыт
     if(API_URL && miniApp){ try{ fetch(API_URL.replace(/\/$/,"")+"/senior", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData: tg.initData})})
-      .then(r=>r.json()).then(j=>{ if(!j || !j.ok) return; const was=JSON.stringify(settings.sen||null);
+      .then(r=>r.json()).then(j=>{ if(!j || !j.ok) return; const was=JSON.stringify(settings.sen||null); senNeed = j.need==="code";
         if(j.sen) settings.sen={from:j.sen.from, rate:+j.sen.rate, pct:+j.sen.pct}; else delete settings.sen;
         if(JSON.stringify(settings.sen||null)!==was){ saveSettings(); render(); } renderSen(); }).catch(()=>{}); }catch(e){} }
     if(API_URL && miniApp){ try{ fetch(API_URL.replace(/\/$/,"")+"/hello", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData: tg.initData, appUrl: location.origin+location.pathname})}).catch(()=>{}); }catch(e){} }
