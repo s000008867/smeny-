@@ -3967,7 +3967,8 @@ window.LOOK = (function(){
       // Итог месяца — бирюзовая карточка
       const hero=el("div","pt-hero"), hr=el("div","pt-row");
       hr.append(el("span","pt-hl","Заработано за месяц"+(net ? " на руки" : "")), el("span","pt-hb", shifts(c.cnt.w+c.cnt.x+c.cnt.l)));
-      hero.append(hr, el("div","pt-hs num", fmtFull(netv(c.total))), el("span","pt-hl", "оклад "+fmtFull(netv(c.base))+" + премия "+fmtFull(netv(c.bonus))));
+      // только заработок старшего: ставка за смены + премия старшего; премия механика за смены до повышения сюда не идёт
+      hero.append(hr, el("div","pt-hs num", fmtFull(netv(c.base+c.senBonus))), el("span","pt-hl", "оклад "+fmtFull(netv(c.base))+" + премия "+fmtFull(netv(c.senBonus))));
       S.appendChild(hero);
       // Сегодня
       if(isCur){
@@ -4246,7 +4247,7 @@ window.LOOK = (function(){
       const c=calc(now.getFullYear(), now.getMonth()), tot=netv(c.total), idx=now.getFullYear()*12+now.getMonth(), t0=new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const nx=payEvents(idx, 2).filter(e=>e.date>=t0 && e.amt>0)[0], st2=periodStats(periodOf(t0).y, periodOf(t0).m);
       sh.innerHTML=dots(3)+'<h2>Готово!</h2>'+
-        '<div class="qs-res"><small>В '+MONTHS_PREP[now.getMonth()]+' ты получишь</small><b class="num">≈ '+fmt(tot)+'</b><span>'+shifts(c.cnt.w+c.cnt.x+c.cnt.l)+' · премия '+pctTxt(c.bonusPct)+'</span></div>'+
+        '<div class="qs-res"><small>В '+MONTHS_PREP[now.getMonth()]+' ты получишь</small><b class="num">≈ '+fmt(tot)+'</b><span>'+shifts(c.cnt.w+c.cnt.x+c.cnt.l)+(c.avgP==null && c.bonusDays ? ' · премия — по баллам, до '+pctTxt(settings.pct) : ' · премия '+pctTxt(c.bonusPct))+'</span></div>'+
         (nx ? '<p class="qs-p">Ближайшая выплата: '+(nx.kind==="adv"?"аванс":"зарплата")+' '+evDate(nx)+' — <b>'+fmt(nx.amt)+'</b></p>' : '')+
         '<p class="qs-p">Для полной премии держи в среднем <b>'+settings.maxPts+' баллов</b> за смену'+(st2.perDay>0 ? ' — сейчас нужно '+f1(st2.perDay)+' в день' : '')+'. После смены жми +1…+6 за каждый ремонт или вноси баллы числом.</p>'+
         '<div class="row qs-row"><button class="save-btn" id="qsDone">Открыть календарь</button><button class="link-btn" id="qsTour">Как пользоваться</button></div>';

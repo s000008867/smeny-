@@ -17,13 +17,16 @@ function oct(points = {}, extra = {}) {
 const AFTER = { y: 2026, m: 10, d: 1, hm: 600 }; // 1 ноября — период закрыт, смен «сегодня» нет
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, (msg || "") + " ожидалось " + b + ", получилось " + a);
 
-test("оплата смен за месяц и полная премия без баллов", () => {
+test("оплата смен за месяц; без баллов премия не начисляется, только прогноз", () => {
   const c = S.calc(oct(), 2026, 9, AFTER);
   assert.equal(c.cnt.w, 15);
   assert.equal(c.base, 15 * 5800);
   assert.equal(c.bonusDays, 15);                    // 5 в сентябре + 10 в октябре по 20-е
-  near(c.bonus, 15 * 5800 * 0.27);
-  near(c.total, c.base + c.bonus);
+  assert.equal(c.bonusPct, 0);                      // баллов нет — премию не угадываем (просьба владельца, дек 2026)
+  assert.equal(c.bonus, 0);
+  near(c.total, c.base);
+  near(c.projBonus, 15 * 5800 * 0.27);              // прогноз «если всё по норме» остаётся
+  near(c.bonusMax, 15 * 5800 * 0.27);
 });
 
 test("процент премии ступенями: 20 → 14%, 22 → 20%, 24 → 27%, ниже 20 — 0", () => {
