@@ -823,6 +823,13 @@ body.pt-on{overflow:hidden}
 .pt-d.hi{background:color-mix(in srgb,var(--accent) 26%,transparent)}
 .pt-d.today{outline:2px solid var(--accent);outline-offset:-2px}
 .pt-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tb-sr[hidden]{display:none!important}
+.tabbar.has-sr{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+.tabbar.has-sr button svg{padding-left:8px!important;padding-right:8px!important}
+.sr-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sr-in label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.sr-in input{font:inherit;font-size:16px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+.sr-in .wide{grid-column:1 / -1}
 .pt-tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:3px}
 .pt-tile small{font-size:12px;color:var(--muted)}.pt-tile b{font-size:21px}
 .pt-li{align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -1278,6 +1285,7 @@ window.LOOK = (function(){
       <label for="senPct" class="senF">Премия от смен, %<input id="senPct" type="number" inputmode="decimal" min="0" step="1" placeholder="30"></label>
     </div>
     <p class="hint senF" style="margin-top:10px">До этой даты всё считается как у механика (ставка и премия по баллам выше). С этой даты — оплата старшего, а премия — процент от оплаты смен, баллы не нужны.</p>
+    <button class="link-btn senF" id="senOpen" type="button">Открыть раздел «Старший механик»</button>
     <div class="types" id="typeSettings"></div>
     <h3 class="look-h">Смена</h3>
     <div class="settings">
@@ -1524,12 +1532,14 @@ window.LOOK = (function(){
 </div>
 
 <div class="pt-screen" id="ptScreen" role="dialog" aria-label="Парт-тайм" hidden></div>
+<div class="pt-screen" id="srScreen" role="dialog" aria-label="Старший механик" hidden></div>
 
 <nav class="tabbar" role="tablist" aria-label="Разделы">
   <i class="tb-ind" id="tbInd" aria-hidden="true"></i>
   <i class="tb-hi" id="tbHi" aria-hidden="true"><b id="tbHiIn"></b></i>
   <button role="tab" data-tab="main" aria-label="Календарь" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Календарь</span></button>
   <button type="button" class="tb-pt" id="tbPt" aria-label="Парт-тайм"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l3 11.5M5.5 17.5 9 9h7l-4 8.5H5.5M9 9 7.5 6H6"/></svg>Парт-тайм</button>
+  <button type="button" class="tb-sr" id="tbSr" aria-label="Старший механик" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Старший</button>
   <button role="tab" data-tab="money" aria-label="Деньги" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v4"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H20V9H5.5A2.5 2.5 0 0 1 3 7.5z"/><circle cx="16" cy="14.5" r="1.3" fill="currentColor"/></svg><span>Деньги</span></button>
   <button role="tab" data-tab="stat" aria-label="Статистика" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Статистика</span></button>
   <button role="tab" data-tab="set" aria-label="Настройки" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Настройки</span></button>
@@ -1941,7 +1951,7 @@ window.LOOK = (function(){
       const st0=stOpts(), pd=SC.payOn(st0, type, t0.getFullYear(), t0.getMonth(), t0.getDate()), pr=inBonus(type) ? st0.sen.pct : 0;
       $("tBig").innerHTML = '<span class="tb-n num">'+fmt(SC.netv(settings, pd*(1+pr/100)))+'</span><span class="tb-l">за смену<br>с премией</span>';
       $("tText").innerHTML = '<span class="tf">премия '+pctTxt(pr)+' от смен</span><span class="tf">баллы не нужны</span>';
-      btn("Заметка к смене", enter);
+      btn("Раздел старшего", ()=>srOpen(), "save-btn"); btn("Заметка", enter);
       return;
     }
     if(isShift(type)){
@@ -2362,6 +2372,7 @@ window.LOOK = (function(){
     const S0=settings.sen, on=!!(S0 && S0.from);
     $("senRole").value = on ? "1" : "";
     document.querySelectorAll(".senF").forEach(e=>{ e.hidden=!on; });
+    $("tbSr").hidden=!on; document.querySelector(".tabbar").classList.toggle("has-sr", on); try{ moveInd(); }catch(e){}
     if(on){ $("senFrom").value=S0.from; if(document.activeElement!==$("senRate")) $("senRate").value = S0.rate!=null ? S0.rate : SC.SEN.rate; if(document.activeElement!==$("senPct")) $("senPct").value = S0.pct!=null ? S0.pct : SC.SEN.pct; }
   }
   function onSen(){
@@ -2374,6 +2385,7 @@ window.LOOK = (function(){
       settings.sen={from, rate: isFinite(r)&&r>=0 ? r : SC.SEN.rate, pct: isFinite(p)&&p>=0 ? p : SC.SEN.pct};
     }
     renderSen(); updatePreview(); render(); saveSettings();
+    if(settings.sen) status("Раздел «Старший» — кнопка ★ внизу экрана.");
   }
   $("senRole").addEventListener("change", onSen);
   ["senFrom","senRate","senPct"].forEach(id=>$(id).addEventListener("change", onSen));
@@ -3762,6 +3774,92 @@ window.LOOK = (function(){
   const ptK = a => a>=1000 ? (Math.round(a/100)/10).toString().replace(".",",")+"к" : String(a);
   const bikesW = n => n+" "+(n%10===1 && n%100!==11 ? "байк" : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? "байка" : "байков");
   const todayId = () => ds(now.getFullYear(), now.getMonth(), now.getDate());
+  // ======== Раздел «Старший механик»: отдельный экран, как у парт-тайма ========
+  let srView = null;
+  function srOpen(){
+    srView = {y:now.getFullYear(), m:now.getMonth()};
+    // до повышения — сразу первый месяц в новой должности
+    const sn=stOpts().sen; if(sn && sn.from > iso(new Date(now.getFullYear(), now.getMonth(), now.getDate()))){ const [fy,fm]=sn.from.split("-").map(Number); srView={y:fy, m:fm-1}; }
+    const S=$("srScreen"); S.hidden=false; S.scrollTop=0; document.body.classList.add("pt-on");
+    try{ if(tg && tg.BackButton){ tg.BackButton.onClick(srClose); tg.BackButton.show(); } }catch(e){}
+    renderSr(); try{ sfx.click(); }catch(e){}
+  }
+  function srClose(){
+    $("srScreen").hidden=true; document.body.classList.remove("pt-on");
+    try{ if(tg && tg.BackButton){ tg.BackButton.offClick(srClose); tg.BackButton.hide(); } }catch(e){}
+    render();
+  }
+  function renderSr(){
+    const S=$("srScreen"); if(!S || S.hidden) return;
+    const {y,m}=srView, st=stOpts(), sen=st.sen, isCur = y===now.getFullYear() && m===now.getMonth();
+    S.textContent="";
+    const top=el("div","pt-top"), back=el("button","pt-back","‹ Смены"); back.type="button"; back.onclick=srClose;
+    const ttl=el("div","pt-ttl"); ttl.append(el("b","","Старший механик"), el("small","", sen ? "с "+dShort((([yy,mm,dd])=>({y:yy,m:mm-1,d:dd}))(sen.from.split("-").map(Number)))+" "+sen.from.slice(0,4) : "должность не указана"));
+    top.append(back, ttl, el("span")); S.appendChild(top);
+    if(sen){
+      const mh=el("div","pt-mh"), nav=el("div","pt-nav"), pv=el("button","","‹"), nx=el("button","","›");
+      pv.setAttribute("aria-label","Прошлый месяц"); nx.setAttribute("aria-label","Следующий месяц");
+      pv.onclick=()=>{ srView = m===0 ? {y:y-1,m:11} : {y, m:m-1}; renderSr(); };
+      nx.onclick=()=>{ srView = m===11 ? {y:y+1,m:0} : {y, m:m+1}; renderSr(); };
+      nav.append(pv, nx); mh.append(el("h2","", MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)+" "+y), nav); S.appendChild(mh);
+      const c=calc(y,m), net=SC.payCfg(settings).ndfl;
+      // Итог месяца — бирюзовая карточка
+      const hero=el("div","pt-hero"), hr=el("div","pt-row");
+      hr.append(el("span","pt-hl","Заработано за месяц"+(net ? " на руки" : "")), el("span","pt-hb", shifts(c.cnt.w+c.cnt.x+c.cnt.l)));
+      hero.append(hr, el("div","pt-hs num", fmtFull(netv(c.total))), el("span","pt-hl", "оклад "+fmtFull(netv(c.base))+" + премия "+fmtFull(netv(c.bonus))));
+      S.appendChild(hero);
+      // Сегодня
+      if(isCur){
+        const t0=new Date(now.getFullYear(), now.getMonth(), now.getDate()), tt=typeOn(t0), card=el("div","pt-card");
+        const sd=senDay(y,m,now.getDate()), pd=SC.payOn(st, tt||"w", y, m, now.getDate()), pr=inBonus(tt||"w") && sd ? sen.pct : 0;
+        const h=el("div","pt-row"); h.append(el("span","pt-lbl","Сегодня, "+now.getDate()+" "+GEN[m]), el("b","pt-sum", isShift(tt)||tt==="l" ? fmtFull(netv(pd*(1+pr/100))) : "—"));
+        card.append(h, el("p","pt-sub", isShift(tt) ? (sd ? "смена · "+fmtFull(pd)+" + премия "+pctTxt(pr) : "смена механика") : tt==="l" ? "опоздание · оклад без премии" : tt ? T[tt].name.toLowerCase() : "день не отмечен — отметьте в календаре"));
+        S.appendChild(card);
+      }
+      // Календарь месяца: сколько приносит каждая смена
+      const sc=el("div","pt-card"); sc.appendChild(el("span","pt-lbl","Смены"));
+      const sun = firstCol(2023,0)===0, L = sun ? ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+      const g=el("div","pt-grid"); L.forEach(x=>g.appendChild(el("span","pt-dow",x)));
+      const first=firstCol(y,m), dim=new Date(y,m+1,0).getDate(), days=months[key(y,m)]||{};
+      for(let i=0;i<first;i++) g.appendChild(el("span","pt-d pad"));
+      for(let d=1; d<=dim; d++){
+        const t=SC.tpOn(days[d], y, m, d), paid = t && t!=="o" ? SC.payOn(st, t, y, m, d) : 0, sd=senDay(y,m,d);
+        const a = paid ? paid*(1+(sd && inBonus(t) ? sen.pct/100 : 0)) : 0;
+        const b=el("span","pt-d"+(a ? " has" : "")+(isCur && d===now.getDate() ? " today" : ""));
+        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a)))));
+        b.setAttribute("aria-label", d+" "+GEN[m]+(t ? ", "+T[t].name.toLowerCase() : "")+(a ? ", "+Math.round(netv(a))+" рублей" : ""));
+        g.appendChild(b);
+      }
+      sc.append(g, el("p","pt-sub","Смены отмечаются в календаре на главном экране. Здесь — сколько приносит каждая с премией."));
+      S.appendChild(sc);
+      // Плитки: премия и выплаты
+      const tiles=el("div","pt-tiles"), t1=el("div","pt-tile"), t2=el("div","pt-tile");
+      t1.append(el("small","","Премия "+pctTxt(sen.pct)), el("b","", fmtFull(netv(c.senBonus))), el("small","", shifts(c.senDays)+" · 21 "+GEN[c.pm].slice(0,3)+" – 20 "+GEN[m].slice(0,3)));
+      const PD=SC.payDates(settings, y, m), adv=SC.advance(calcData(), y, m), sal=SC.salary(calcData(), y, m, nowParts());
+      t2.append(el("small","","Аванс "+dShort(PD.adv)), el("b","", fmtFull(adv)), el("small","", "зарплата "+dShort(PD.sal)+" · "+fmtFull(sal)));
+      tiles.append(t1, t2); S.appendChild(tiles);
+      if(c.bonusDays){ const mc=el("div","pt-card"); mc.append(el("span","pt-lbl","Смены механика в этом периоде"), el("p","pt-sub", shifts(c.bonusDays)+" до повышения считаются по баллам: премия "+pctTxt(c.bonusPct)+" — "+fmtFull(netv(c.bonus-c.senBonus))+". Баллы за них вносятся как раньше.")); S.appendChild(mc); }
+    }
+    // Условия: дата, оплата за смену, премия
+    const cc=el("div","pt-card"); cc.appendChild(el("span","pt-lbl", sen ? "Условия" : "Включить раздел"));
+    const box=el("div","sr-in");
+    const fld=(lbl, type, val, cls, attrs)=>{ const l=el("label",cls||"",lbl), i=document.createElement("input"); i.type=type; i.value=val; Object.assign(i, attrs||{}); l.appendChild(i); box.appendChild(l); return i; };
+    const nx1=new Date(now.getFullYear(), now.getMonth()+1, 1);
+    const fFrom=fld("С даты","date", sen ? sen.from : iso(nx1), "wide");
+    const fRate=fld("Оплата за смену, ₽","number", sen ? sen.rate : SC.SEN.rate, "", {inputMode:"numeric", min:0, step:10});
+    const fPct=fld("Премия от смен, %","number", sen ? sen.pct : SC.SEN.pct, "", {inputMode:"decimal", min:0, step:1});
+    cc.appendChild(box);
+    const apply=()=>{ const r=parseFloat(fRate.value), p=parseFloat(fPct.value);
+      settings.sen={from: fFrom.value || iso(nx1), rate: isFinite(r)&&r>=0 ? r : SC.SEN.rate, pct: isFinite(p)&&p>=0 ? p : SC.SEN.pct};
+      renderSen(); render(); saveSettings(); renderSr(); };
+    if(sen){ [fFrom,fRate,fPct].forEach(i=>i.addEventListener("change", apply));
+      cc.appendChild(el("p","pt-sub","До этой даты всё считается как у механика. С неё — оплата старшего, премия — процент от оплаты смен, баллы не нужны."));
+      const off=el("button","pt-undo","Я не старший механик"); off.type="button"; off.onclick=()=>{ delete settings.sen; renderSen(); render(); saveSettings(); srClose(); }; cc.appendChild(off);
+    } else { const on=el("button","save-btn","Я старший механик"); on.type="button"; on.onclick=apply; cc.appendChild(on); }
+    S.appendChild(cc);
+  }
+  $("tbSr").onclick = srOpen; $("senOpen").onclick = srOpen;
+
   let ptView = null;
 
   // Кнопка в карточке «Сегодня»
