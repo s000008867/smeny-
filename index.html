@@ -3845,12 +3845,17 @@ window.LOOK = (function(){
       for(let d=1; d<=dim; d++){
         const t=SC.tpOn(days[d], y, m, d), paid = t && t!=="o" ? SC.payOn(st, t, y, m, d) : 0, sd=senDay(y,m,d);
         const a = paid ? paid*(1+(sd && inBonus(t) ? sen.pct/100 : 0)) : 0;
-        const b=el("span","pt-d"+(a ? " has" : "")+(isCur && d===now.getDate() ? " today" : ""));
-        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a)))));
+        const b=el("button","pt-d"+(a ? " has" : "")+(isCur && d===now.getDate() ? " today" : "")); b.type="button";
+        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a))))); else if(t) b.appendChild(el("i","", T[t].name.slice(0,3).toLowerCase()));
         b.setAttribute("aria-label", d+" "+GEN[m]+(t ? ", "+T[t].name.toLowerCase() : "")+(a ? ", "+Math.round(netv(a))+" рублей" : ""));
+        // Нажатие: пусто → смена → выходной → пусто
+        b.onclick=()=>{ const k=key(y,m), dd=Object.assign({}, months[k]||{}), cur=dd[d];
+          if(!cur){ dd[d]="w"; sfx.mark("w"); } else if(cur==="w"){ dd[d]="o"; sfx.mark("o"); } else { delete dd[d]; sfx.unmark(); }
+          if(!isShift(dd[d]) && pts[k] && pts[k][d]!=null){ pts[k]=Object.assign({},pts[k]); delete pts[k][d]; }
+          months[k]=dd; render(); scheduleSave(k); const sy=$("srScreen").scrollTop, wy=window.scrollY; renderSr(); $("srScreen").scrollTop=sy; window.scrollTo(0,wy); };
         g.appendChild(b);
       }
-      sc.append(g, el("p","pt-sub","Смены отмечаются в календаре на главном экране. Здесь — сколько приносит каждая с премией."));
+      sc.append(g, el("p","pt-sub","Нажмите на день: смена → выходной → пусто. В клетке — сколько приносит смена с премией."));
       S.appendChild(sc);
       // Плитки: премия и выплаты
       const tiles=el("div","pt-tiles"), t1=el("div","pt-tile"), t2=el("div","pt-tile");
@@ -3860,11 +3865,6 @@ window.LOOK = (function(){
       tiles.append(t1, t2); S.appendChild(tiles);
       if(c.bonusDays){ const mc=el("div","pt-card"); mc.append(el("span","pt-lbl","Смены механика в этом периоде"), el("p","pt-sub", shifts(c.bonusDays)+" до повышения считаются по баллам: премия "+pctTxt(c.bonusPct)+" — "+fmtFull(netv(c.bonus-c.senBonus))+". Баллы за них вносятся как раньше.")); S.appendChild(mc); }
     }
-    // Условия выдаёт владелец бота (вход через Telegram) — здесь только посмотреть
-    if(sen){ const cc=el("div","pt-card"); cc.appendChild(el("span","pt-lbl","Условия"));
-      cc.appendChild(el("p","pt-sub","С "+sen.from.split("-").reverse().join(".")+" · "+fmtFull(sen.rate)+" за смену · премия "+pctTxt(sen.pct)+" от оплаты смен, без баллов. До этой даты всё считается как у механика."));
-      cc.appendChild(el("p","pt-sub2","Раздел и условия открывает владелец бота. Видны только вам."));
-      S.appendChild(cc); }
   }
   $("tbSr").onclick = srOpen;
 
