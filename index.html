@@ -202,10 +202,7 @@ summary{cursor:pointer;font-weight:600}
 .splash .sp-q.on{animation:spPop .34s cubic-bezier(.3,1.6,.5,1) forwards,spMark .22s ease-out forwards;animation-delay:calc(var(--i) * .05s),calc(.6s + var(--k) * .09s)}
 .splash .sp-g{transform-origin:256px 256px;animation:spTie .5s 1.25s cubic-bezier(.3,1.6,.5,1)}
 .sp-c{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
-.sp-t{margin-top:6px;font:700 34px/1.1 var(--font-display,system-ui);letter-spacing:-.02em;color:#fff;opacity:0;animation:spRise2 .5s 1.2s cubic-bezier(.2,.8,.2,1) forwards}
-.sp-s{margin-top:6px;font:500 14px/1.2 var(--font-body,system-ui);color:#8e8e93;opacity:0;animation:spRise2 .5s 1.35s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes spRise2{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.splash.sk .sp-t,.splash.sk .sp-s{opacity:0!important;animation:none;transition:opacity .25s}
 @keyframes spPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}@keyframes spMark{0%{fill:#3a3a3e;transform:scale(1)}50%{transform:scale(1.14)}100%{fill:#fff;transform:scale(1)}}
 @keyframes spTie{40%{transform:scale(1.12)}70%{transform:scale(.96)}}
 .sp-skl{position:absolute;inset:0;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 0;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .35s}
@@ -218,7 +215,7 @@ summary{cursor:pointer;font-weight:600}
 .splash.sk .sp-skl{opacity:1}.splash.sk svg{transform:scale(1.3);opacity:.13}.splash.sk .sp-q{animation:none;opacity:1}.splash.sk .sp-q.on{fill:#fff}
 .splash.out{opacity:0;pointer-events:none}
 @keyframes spSh{to{transform:translateX(100%)}}
-@media (prefers-reduced-motion: reduce){.splash *{animation:none!important}.splash .sp-q,.splash .sp-t,.splash .sp-s{opacity:1}.splash .sp-q.on{fill:#fff}.splash{transition:none}}
+@media (prefers-reduced-motion: reduce){.splash *{animation:none!important}.splash .sp-q{opacity:1}.splash .sp-q.on{fill:#fff}.splash{transition:none}}
 .tiles-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:-8px;padding:0 2px}
 .tiles-head span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1207,7 +1204,7 @@ window.LOOK = (function(){
 <body>
 <div class="lock" id="lock" role="alertdialog" aria-modal="true" aria-labelledby="lockTx" hidden><div class="lock-in"><div class="lock-ic" aria-hidden="true">🔒</div><b>Смены закрыты</b><p id="lockTx">Подтвердите, что это вы</p><button class="save-btn" id="lockBtn">Открыть</button></div></div>
 <script>try{ if(localStorage.getItem("salary:lock")==="1" && /tgWebApp/.test(location.hash+location.search)) document.getElementById("lock").hidden=false; }catch(e){}</script>
-<div class="splash" id="splash" aria-hidden="true"><div class="sp-skl"><i class="s1"></i><b><i></i><i></i></b><i class="s2"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></div><div class="sp-c"><svg viewBox="0 0 512 512"><g class="sp-g"><rect class="sp-q on" style="--i:0;--k:0" x="130" y="130" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:1;--k:1" x="221" y="130" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:2" x="312" y="130" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:3" x="130" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:4;--k:2" x="221" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:5;--k:3" x="312" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:6;--k:4" x="130" y="312" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:7" x="221" y="312" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:8;--k:5" x="312" y="312" width="70" height="70" rx="18"/></g></svg><b class="sp-t">Смены</b><small class="sp-s">календарь механика</small></div></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="sp-skl"><i class="s1"></i><b><i></i><i></i></b><i class="s2"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></div><div class="sp-c"><svg viewBox="0 0 512 512"><g class="sp-g"><rect class="sp-q on" style="--i:0;--k:0" x="130" y="130" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:1;--k:1" x="221" y="130" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:2" x="312" y="130" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:3" x="130" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:4;--k:2" x="221" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:5;--k:3" x="312" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:6;--k:4" x="130" y="312" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:7" x="221" y="312" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:8;--k:5" x="312" y="312" width="70" height="70" rx="18"/></g></svg></div></div>
 <div class="wrap">
   <section class="notice" id="notice" hidden aria-live="polite">
     <b id="noticeTitle"></b>
@@ -1708,9 +1705,9 @@ window.LOOK = (function(){
   function hideSplash(){
     if(splashGone) return; splashGone=true;
     const el=$("splash"); if(!el) return;
-    // заставка держится ~2,8 с — дни появляются, смены отмечаются, выходит название; без анимаций (настройка телефона) — сразу
+    // заставка держится ~2,5 с — дни появляются, смены отмечаются, знак подпрыгивает и стоит (надпись убрана по просьбе владельца); без анимаций (настройка телефона) — сразу
     const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wait=Math.max(0, (reduce ? 300 : 2300)-(((window.performance && performance.now())||0)-bootAt));
+    const wait=Math.max(0, (reduce ? 300 : 2000)-(((window.performance && performance.now())||0)-bootAt));
     // как в «Гардеробе»: знак нарисован → заготовки экрана с бледным знаком → приложение
     setTimeout(()=>{ el.classList.add("sk"); setTimeout(()=>{ el.classList.add("out"); try{ ringIntro(); }catch(e){} setTimeout(()=>el.remove(), 450); }, reduce ? 0 : 520); }, wait);
   }
