@@ -908,6 +908,7 @@ body.pt-on{overflow:hidden}
 :root[data-skin=mono] .brushes::-webkit-scrollbar{display:none}
 :root[data-skin=mono] .brush{flex:none;border:none!important;box-shadow:none!important;background:#2a2a2d!important;color:#e5e5ea!important;border-radius:999px!important;padding:8px 13px;font-size:13px}
 :root[data-skin=mono] .brush[aria-pressed="true"]{background:#fff!important;color:#000!important}
+:root[data-skin=mono] .brush[aria-pressed="true"] .sw{box-shadow:0 0 0 1.5px #000}
 :root[data-skin=mono] .brush.t-p .sw{box-shadow:inset 0 0 0 2px currentColor}
 :root[data-skin=mono] .dow span{font-size:11px;color:#8e8e93}
 :root[data-skin=mono] .grid{gap:6px 2px!important}
@@ -3403,21 +3404,14 @@ window.LOOK = (function(){
       b.style.color = mix>=60 ? "var(--accent-fg)" : "var(--fg)";
     });
   }
-  // Сезонное: снег зимой при открытии, гирлянда на Новый год
+  // Сезонное: гирлянда на Новый год
   function seasonal(){
     const m=now.getMonth(), d=now.getDate();
-    const ny = (m===11 && d>=20) || (m===0 && d<=10), winter = m===11 || m<=1;
+    const ny = (m===11 && d>=20) || (m===0 && d<=10);   // снег убран по просьбе владельца (декабрь 2026)
     if(ny && !document.querySelector(".garland")){
       const g=el("div","garland"); g.setAttribute("aria-hidden","true"); const cols=["#e03131","#f59f00","#2f9e44","#1c7ed6","#ae3ec9"];
       for(let i=0;i<16;i++){ const b=el("i"); b.style.setProperty("--c", cols[i%cols.length]); b.style.setProperty("--dl", (i%5*0.3)+"s"); g.appendChild(b); }
       const w=document.querySelector(".wrap"); w.insertBefore(g, w.firstChild);
-    }
-    if(winter && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){
-      const sn=el("div","snow"); sn.setAttribute("aria-hidden","true");
-      for(let i=0;i<34;i++){ const f=el("i", "", Math.random()<0.5 ? "❄" : "•"); f.style.left=(Math.random()*100)+"%"; f.style.fontSize=(8+Math.random()*12)+"px";
-        f.style.opacity=(0.5+Math.random()*0.5).toFixed(2); f.style.setProperty("--sx", (Math.random()*80-40)+"px"); f.style.setProperty("--sr", (Math.random()*360)+"deg");
-        f.style.animationDuration=(5+Math.random()*6)+"s"; f.style.animationDelay=(Math.random()*4)+"s"; sn.appendChild(f); }
-      document.body.appendChild(sn); setTimeout(()=>{ sn.style.opacity="0"; setTimeout(()=>sn.remove(), 1300); }, 11000);
     }
   }
 
