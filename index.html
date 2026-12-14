@@ -2019,7 +2019,7 @@ window.LOOK = (function(){
       row("Премия старшего "+pctTxt(c.senPct)+": "+(c.bonusDays ? "" : per0+", ")+shifts(c.senDays)+" × "+fmt(c.senBase/c.senDays)+" × "+pctTxt(c.senPct), fmt(c.senBonus));
     }
     if(c.bonusDays || !c.senDays){ if(c.avgP!=null) row("Средний балл за период: "+(Math.round(c.avgP*10)/10).toString().replace(".",",")+" (полная премия от "+settings.maxPts+")", "");
-    else row("Баллов за период пока нет — премия начислится, когда внесёте баллы (до "+pctTxt(settings.pct)+")", ""); }
+    else row("Баллов за период пока нет — премия посчитана как при норме, "+pctTxt(settings.pct), ""); }
     if(c.bonusMax-c.bonus>0.5) row("Недобрано до максимума", "−"+fmt(c.bonusMax-c.bonus));
     row("Итого", fmt(c.total), "sum");
     // Баллы — за текущий период премии: с 21-го числа он уже следующий (21 окт – 20 ноя), а деньги — за календарный месяц
@@ -4251,7 +4251,7 @@ window.LOOK = (function(){
       const c=calc(now.getFullYear(), now.getMonth()), tot=netv(c.total), idx=now.getFullYear()*12+now.getMonth(), t0=new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const nx=payEvents(idx, 2).filter(e=>e.date>=t0 && e.amt>0)[0], st2=periodStats(periodOf(t0).y, periodOf(t0).m);
       sh.innerHTML=dots(3)+'<h2>Готово!</h2>'+
-        '<div class="qs-res"><small>В '+MONTHS_PREP[now.getMonth()]+' ты получишь</small><b class="num">≈ '+fmt(tot)+'</b><span>'+shifts(c.cnt.w+c.cnt.x+c.cnt.l)+(c.avgP==null && c.bonusDays ? ' · премия — по баллам, до '+pctTxt(settings.pct) : ' · премия '+pctTxt(c.bonusPct))+'</span></div>'+
+        '<div class="qs-res"><small>В '+MONTHS_PREP[now.getMonth()]+' ты получишь</small><b class="num">≈ '+fmt(tot)+'</b><span>'+shifts(c.cnt.w+c.cnt.x+c.cnt.l)+' · премия '+pctTxt(c.bonusPct)+'</span></div>'+
         (nx ? '<p class="qs-p">Ближайшая выплата: '+(nx.kind==="adv"?"аванс":"зарплата")+' '+evDate(nx)+' — <b>'+fmt(nx.amt)+'</b></p>' : '')+
         '<p class="qs-p">Для полной премии держи в среднем <b>'+settings.maxPts+' баллов</b> за смену'+(st2.perDay>0 ? ' — сейчас нужно '+f1(st2.perDay)+' в день' : '')+'. После смены жми +1…+6 за каждый ремонт или вноси баллы числом.</p>'+
         '<div class="row qs-row"><button class="save-btn" id="qsDone">Открыть календарь</button><button class="link-btn" id="qsTour">Как пользоваться</button></div>';
