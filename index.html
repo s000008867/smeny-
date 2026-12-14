@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Смены">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="apple-touch-icon" href="icon-180.png?v=3">
-<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-180.png?v=4">
+<link rel="icon" type="image/png" href="icon-192.png?v=4">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}img{max-width:100%}[hidden]{display:none!important}html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}button,label,.day,.tabbar,summary{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input:not(#edInput):not(#tqPts),select,textarea{font-size:16px!important}</style>
 <title>Календарь смен</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -195,13 +195,14 @@ summary{cursor:pointer;font-weight:600}
 .backup p{margin:0;font-size:13px;color:var(--muted)}
 .backup .row{display:flex;flex-wrap:wrap;gap:8px}
 .ghost-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
-/* ---- Заставка в духе «Гардероба»: на чёрном рисуется белый знак (календарь с галочкой), потом заготовки экрана с бледным знаком, потом приложение ---- */
+/* ---- Заставка в духе «Гардероба»: на чёрном появляются дни-квадраты и смены отмечаются белым, потом заготовки экрана с бледным знаком, потом приложение ---- */
 .splash{--sk:rgba(255,255,255,.07);position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000;transition:opacity .4s}
-.splash svg{position:relative;z-index:1;width:84px;height:84px;overflow:visible;transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
-.splash .sp-l{stroke:#fff;stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .55s cubic-bezier(.55,0,.35,1) forwards}
-.splash .sp-l.l2{animation-delay:.45s}.splash .sp-l.l3{animation-delay:.7s}
-.splash .sp-g{transform-origin:256px 258px;animation:spTie .5s 1.1s cubic-bezier(.3,1.6,.5,1)}
-@keyframes spDraw{to{stroke-dashoffset:0}}@keyframes spTie{40%{transform:scale(1.12)}70%{transform:scale(.96)}}
+.splash svg{position:relative;z-index:1;width:170px;height:170px;overflow:visible;transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
+.splash .sp-q{fill:#3a3a3e;transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:spPop .34s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:calc(var(--i) * .05s)}
+.splash .sp-q.on{animation:spPop .34s cubic-bezier(.3,1.6,.5,1) forwards,spMark .22s ease-out forwards;animation-delay:calc(var(--i) * .05s),calc(.6s + var(--k) * .09s)}
+.splash .sp-g{transform-origin:256px 256px;animation:spTie .5s 1.25s cubic-bezier(.3,1.6,.5,1)}
+@keyframes spPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}@keyframes spMark{0%{fill:#3a3a3e;transform:scale(1)}50%{transform:scale(1.14)}100%{fill:#fff;transform:scale(1)}}
+@keyframes spTie{40%{transform:scale(1.12)}70%{transform:scale(.96)}}
 .sp-skl{position:absolute;inset:0;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 0;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .35s}
 .sp-skl i,.sp-skl b{display:block;border-radius:22px;background:var(--sk);position:relative;overflow:hidden}
 .sp-skl i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);transform:translateX(-100%);animation:spSh 1.2s infinite}
@@ -209,10 +210,10 @@ summary{cursor:pointer;font-weight:600}
 .sp-skl b{background:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}.sp-skl b i{height:150px}
 .sp-skl .s2{height:46px;border-radius:18px}.sp-skl .s3{height:300px}
 .sp-skl .s4{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:62px;border-radius:26px}
-.splash.sk .sp-skl{opacity:1}.splash.sk svg{transform:scale(1.5);opacity:.13}.splash.sk .sp-l{animation:none;stroke-dashoffset:0}
+.splash.sk .sp-skl{opacity:1}.splash.sk svg{transform:scale(1.5);opacity:.13}.splash.sk .sp-q{animation:none;opacity:1}.splash.sk .sp-q.on{fill:#fff}
 .splash.out{opacity:0;pointer-events:none}
 @keyframes spSh{to{transform:translateX(100%)}}
-@media (prefers-reduced-motion: reduce){.splash *{animation:none!important;stroke-dashoffset:0!important}.splash{transition:none}}
+@media (prefers-reduced-motion: reduce){.splash *{animation:none!important}.splash .sp-q{opacity:1}.splash .sp-q.on{fill:#fff}.splash{transition:none}}
 .tiles-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:-8px;padding:0 2px}
 .tiles-head span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1201,7 +1202,7 @@ window.LOOK = (function(){
 <body>
 <div class="lock" id="lock" role="alertdialog" aria-modal="true" aria-labelledby="lockTx" hidden><div class="lock-in"><div class="lock-ic" aria-hidden="true">🔒</div><b>Смены закрыты</b><p id="lockTx">Подтвердите, что это вы</p><button class="save-btn" id="lockBtn">Открыть</button></div></div>
 <script>try{ if(localStorage.getItem("salary:lock")==="1" && /tgWebApp/.test(location.hash+location.search)) document.getElementById("lock").hidden=false; }catch(e){}</script>
-<div class="splash" id="splash" aria-hidden="true"><div class="sp-skl"><i class="s1"></i><b><i></i><i></i></b><i class="s2"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></div><svg viewBox="0 0 512 512"><g class="sp-g" fill="none" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path class="sp-l" pathLength="1" d="M256 156H332A44 44 0 0 1 376 200V352A44 44 0 0 1 332 396H180A44 44 0 0 1 136 352V200A44 44 0 0 1 180 156Z"/><path class="sp-l l2" pathLength="1" d="M200 120V180M312 120V180"/><path class="sp-l l3" pathLength="1" d="M198 282L240 322L318 240"/></g></svg></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="sp-skl"><i class="s1"></i><b><i></i><i></i></b><i class="s2"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></div><svg viewBox="0 0 512 512"><g class="sp-g"><rect class="sp-q on" style="--i:0;--k:0" x="130" y="130" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:1;--k:1" x="221" y="130" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:2" x="312" y="130" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:3" x="130" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:4;--k:2" x="221" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:5;--k:3" x="312" y="221" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:6;--k:4" x="130" y="312" width="70" height="70" rx="18"/><rect class="sp-q" style="--i:7" x="221" y="312" width="70" height="70" rx="18"/><rect class="sp-q on" style="--i:8;--k:5" x="312" y="312" width="70" height="70" rx="18"/></g></svg></div>
 <div class="wrap">
   <section class="notice" id="notice" hidden aria-live="polite">
     <b id="noticeTitle"></b>
