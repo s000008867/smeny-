@@ -3863,7 +3863,6 @@ window.LOOK = (function(){
       const PD=SC.payDates(settings, y, m), adv=SC.advance(calcData(), y, m), sal=SC.salary(calcData(), y, m, nowParts());
       t2.append(el("small","","Аванс "+dShort(PD.adv)), el("b","", fmtFull(adv)), el("small","", "зарплата "+dShort(PD.sal)+" · "+fmtFull(sal)));
       tiles.append(t1, t2); S.appendChild(tiles);
-      if(c.bonusDays){ const mc=el("div","pt-card"); mc.append(el("span","pt-lbl","Смены механика в этом периоде"), el("p","pt-sub", shifts(c.bonusDays)+" до повышения считаются по баллам: премия "+pctTxt(c.bonusPct)+" — "+fmtFull(netv(c.bonus-c.senBonus))+". Баллы за них вносятся как раньше.")); S.appendChild(mc); }
     }
   }
   $("tbSr").onclick = srOpen;
