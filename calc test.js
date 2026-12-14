@@ -281,3 +281,69 @@ test("выплаты: 31 декабря 2026 — выходной по пере�
   assert.deepEqual(S.payDay(2026, 11, 18), { y: 2026, m: 11, d: 18 });        // аванс за декабрь — без изменений
   assert.deepEqual(S.payDay(2025, 11, 31), { y: 2025, m: 11, d: 31 });        // в другие годы 31 декабря не трогаем
 });
+
+// Старший механик с 1 января 2027: 6380 ₽ за смену, премия 30% от оплаты смен, баллов нет
+const SEN_ST = Object.assign({}, ST, { sen: { from: "2027-01-01", rate: 6380, pct: 30 } });
+function newYear(points = {}) {
+  const dec = {}, jan = {}, feb = {};
+  for (let d = 1; d <= 31; d += 2) { dec[d] = "w"; jan[d] = "w"; }
+  for (let d = 1; d <= 28; d += 2) feb[d] = "w";
+  return { months: { [k(2026, 11)]: dec, [k(2027, 0)]: jan, [k(2027, 1)]: feb },
+    points: { [k(2026, 11)]: points.dec || {}, [k(2027, 0)]: points.jan || {} }, totals: {}, settings: SEN_ST };
+}
+const LATER = { y: 2027, m: 3, d: 1, hm: 600 };
+
+test("старший механик: до даты — как раньше, с даты — 6380 ₽ и 30% от смен", () => {
+  // декабрь 2026 — ещё механик: 16 смен × 5800, премия по баллам за 21 ноя – 20 дек
+  const dec = S.calc(newYear(), 2026, 11, LATER);
+  assert.equal(dec.base, 16 * 5800);
+  assert.equal(dec.senDays, 0);
+  // февраль 2027 — целиком старший: 14 смен × 6380, премия 30% за 21 янв – 20 фев (6 + 10 смен)
+  const feb = S.calc(newYear(), 2027, 1, LATER);
+  assert.equal(feb.base, 14 * 6380);
+  assert.equal(feb.bonusDays, 0);                 // смен с баллами нет
+  assert.equal(feb.senDays, 16);
+  assert.equal(feb.bonusPct, 30);
+  near(feb.bonus, 16 * 6380 * 0.3);
+  near(feb.bonusMax, feb.bonus);
+  near(feb.total, 14 * 6380 + 16 * 6380 * 0.3);
+});
+
+test("старший механик: переходный период 21 дек – 20 янв — декабрь по баллам, январь 30%", () => {
+  // 21–31 дек: 6 смен механика (21,23,…,31), по 24 балла → 27%; 1–20 янв: 10 смен старшего
+  const P = { dec: {} }; for (let d = 21; d <= 31; d += 2) P.dec[d] = 24;
+  P.jan = { 1: 5 };                               // баллы в январе ни на что не влияют
+  const jan = S.calc(newYear(P), 2027, 0, LATER);
+  assert.equal(jan.base, 16 * 6380);
+  assert.equal(jan.bonusDays, 6);
+  assert.equal(jan.senDays, 10);
+  assert.equal(jan.avgP, 24);
+  assert.equal(jan.bonusPct, 27);
+  near(jan.bonus, 6 * 5800 * 0.27 + 10 * 6380 * 0.3);
+  // по 18 баллов в декабре — премии за декабрьские смены нет, январские всё равно 30%
+  const P2 = { dec: {} }; for (let d = 21; d <= 31; d += 2) P2.dec[d] = 18;
+  const jan2 = S.calc(newYear(P2), 2027, 0, LATER);
+  assert.equal(jan2.bonusPct, 0);
+  near(jan2.bonus, 10 * 6380 * 0.3);
+  near(jan2.bonusMax, 6 * 5800 * 0.27 + 10 * 6380 * 0.3);
+});
+
+test("старший механик: опоздание оплачивается, но не идёт в премию; без даты — обычный механик", () => {
+  const D = newYear(); D.months[k(2027, 1)][3] = "l";
+  const feb = S.calc(D, 2027, 1, LATER);
+  assert.equal(feb.base, 14 * 6380);
+  assert.equal(feb.senDays, 15);
+  near(feb.bonus, 15 * 6380 * 0.3);
+  // настройка без даты или с испорченной датой ничего не меняет
+  for (const sen of [null, { from: "" }, { from: "1 января" }]) {
+    const D2 = newYear(); D2.settings = Object.assign({}, ST, { sen });
+    const c = S.calc(D2, 2027, 1, LATER);
+    assert.equal(c.base, 14 * 5800); assert.equal(c.senDays, 0);
+  }
+});
+
+test("старший механик: аванс за 1–15 число по новой ставке", () => {
+  const D = newYear(); D.settings = Object.assign({}, SEN_ST, { payout: { pv: 2, mode: "half" } });
+  assert.equal(S.advance(D, 2027, 1), 8 * 6380);
+  assert.equal(S.advance(D, 2026, 11), 8 * 5800);
+});

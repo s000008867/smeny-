@@ -90,6 +90,8 @@ function makeCalc(data) {
   const calc = (y, m) => SC.calc(data, y, m, mskNow());
   const periodOf = day => SC.periodOf(day.y, day.m, day.d);
   const goalDay = v => SC.goalDay(st, v);
+  // Старший механик в этот день: премия — процент от оплаты смен, баллы не нужны
+  const senOn = day => SC.senOn(st, day.y, day.m, day.d);
 
   // Серии и рекорды по дневным баллам (смены без баллов серию не прерывают)
   function records(today) {
@@ -111,7 +113,7 @@ function makeCalc(data) {
     }
     return { cur, best, top, prevTop, count: list.length };
   }
-  return { st, typeOn, ptsOn, isShift, calc, periodOf, goalDay, records };
+  return { st, typeOn, ptsOn, isShift, calc, periodOf, goalDay, records, senOn };
 }
 
 // ---------- тексты сообщений (HTML-разметка Telegram) ----------
@@ -141,11 +143,14 @@ function recordLines(c, day) {
 function periodBlock(c, s, per) {
   const max = +c.st.maxPts, pm = per.m === 0 ? 11 : per.m - 1, out = [];
   out.push("📊 <b>Период 21 " + GEN[pm].slice(0, 3) + " – 20 " + GEN[per.m].slice(0, 3) + "</b>");
+  const senTxt = s.senDays ? "Смены старшего: " + s.senDays + " · премия " + f1(s.senPct) + "% от оплаты: <b>" + money(s.senBonus) + "</b>" : "";
+  if (s.senDays && !s.bonusDays) return out.concat(senTxt);
   out.push("Набрано <b>" + f1(s.pSum) + "</b> из " + s.goal + " · " + shifts(s.pDone) + ", осталось " + s.left);
   out.push(bar(s.goal ? s.pSum / s.goal : 0) + " " + pct(s.pSum, s.goal) + "%");
   if (s.avgP != null) out.push("Средний <b>" + f1(s.avgP) + "</b> " + (s.avgP >= max ? "✅ премия полная" : "⚠️ ниже нормы " + max));
   if (s.perDay > 0) out.push("🎯 Нужно в день: <b>" + f1(s.perDay) + "</b> (" + f1(s.need) + " за " + shifts(s.left) + ")");
   else if (s.perDay === 0) out.push("🎯 Цель периода выполнена");
+  if (senTxt) out.push(senTxt);
   return out;
 }
 
@@ -156,9 +161,11 @@ function textTomorrow(data, today) {
     const per = c.periodOf(tm), s = c.calc(per.y, per.m);
     const sh = (data.settings && data.settings.shift) || {}, hm = v => String(v || "").replace(/^0(\d):/, "$1:");
     const lines = [(t === "x" ? "🔵 " : "🟢 ") + when + " — " + (t === "x" ? "доп. смена" : "смена") + ", " + (hm(sh.from) || "9:30") + "–" + (hm(sh.to) || "21:30")];
-    if (s.perDay > 0) lines.push("🎯 Цель: <b>" + pointsN(c.goalDay(s.perDay)) + "</b> (фактически " + f1(s.perDay) + ")");
-    else if (s.perDay === 0) lines.push("🎯 Цель периода уже набрана — работайте в своём темпе");
-    if (s.avgP != null) lines.push("Средний за период: " + f1(s.avgP));
+    if (!c.senOn(tm)) {
+      if (s.perDay > 0) lines.push("🎯 Цель: <b>" + pointsN(c.goalDay(s.perDay)) + "</b> (фактически " + f1(s.perDay) + ")");
+      else if (s.perDay === 0) lines.push("🎯 Цель периода уже набрана — работайте в своём темпе");
+      if (s.avgP != null) lines.push("Средний за период: " + f1(s.avgP));
+    }
     lines.push("Хорошей смены! 💪");
     return lines.join("\n");
   }
@@ -189,7 +196,8 @@ function textToday(data, today) {
   const c = makeCalc(data), t = c.typeOn(today), p = c.ptsOn(today);
   const head = (t ? TYPE_EMO[t] + " " : "▫️ ") + "<b>Сегодня, " + dd(today) + "</b> — " + (t ? TYPE_NAME[t] : "не отмечено");
   const lines = [head];
-  if (c.isShift(t)) {
+  if (c.isShift(t) && c.senOn(today)) lines.push("Премия старшего механика — " + f1(c.st.sen.pct) + "% от оплаты смен, баллы вносить не нужно.");
+  else if (c.isShift(t)) {
     const per = c.periodOf(today), s = c.calc(per.y, per.m);
     if (p != null) lines.push("✍️ Внесено: <b>" + pointsN(p) + "</b>" + (p >= c.st.maxPts ? " ✅" : ""));
     else if (s.perDay > 0) lines.push("🎯 Цель: <b>" + pointsN(c.goalDay(s.perDay)) + "</b> (фактически " + f1(s.perDay) + ")");
@@ -248,7 +256,7 @@ function textWeek(data, today) {
   const a = span(0, 6), b = span(7, 13);
   const lines = ["🗓 <b>Неделя: " + ddShort(addDays(today, -6)) + " – " + ddShort(today) + "</b>", ""];
   if (!(a.n + a.late)) return lines.concat("Смен на этой неделе не было. Отдохнули — тоже результат 😌").join("\n");
-  lines.push("Смен: <b>" + (a.n + a.late) + "</b>" + (a.late ? " (опозданий: " + a.late + ")" : "") + (a.cnt < a.n ? " (баллы внесены за " + a.cnt + ")" : ""));
+  lines.push("Смен: <b>" + (a.n + a.late) + "</b>" + (a.late ? " (опозданий: " + a.late + ")" : "") + (a.cnt < a.n && !c.senOn(today) ? " (баллы внесены за " + a.cnt + ")" : ""));
   if (a.cnt) {
     lines.push("Баллов: <b>" + f1(a.sum) + "</b> · средний <b>" + f1(a.avg) + "</b>");
     lines.push("Норма " + c.st.maxPts + "+: " + a.norm + " из " + a.cnt + "  " + bar(a.norm / a.cnt, 7));
@@ -285,6 +293,7 @@ function textIf(data, today, n) {
   const c0 = makeCalc(data);
   let day = null; for (let i = 0; i <= 40; i++) { const d = addDays(today, i); if (c0.isShift(c0.typeOn(d)) && c0.ptsOn(d) == null) { day = d; break; } }
   if (!day) return "🔮 Не нашёл ближайшую смену без баллов. Отметьте смены в календаре.";
+  if (c0.senOn(day)) return "🔮 Вы старший механик: премия — " + f1(c0.st.sen.pct) + "% от оплаты смен, от баллов она не зависит.";
   // Считаем так, будто смена уже закончилась: иначе баллы идущей сегодня смены — «частичные» и не входят в средний,
   // и ответ посреди смены был бы «ничего не изменится»
   const per = c0.periodOf(day), done = Object.assign(mskNow(), { hm: 24 * 60 }), before = SC.calc(data, per.y, per.m, done);
@@ -456,6 +465,7 @@ function parsePoints(text, today) {
 async function recordFromChat(env, u, day, p, today) {
   const c = makeCalc(u.data || {});
   const label = ordOf(day) === ordOf(today) ? "Сегодня" : day.d + " " + GEN[day.m];
+  if (c.senOn(day)) return { ok: false, text: "Вы старший механик: премия — " + f1(c.st.sen.pct) + "% от оплаты смен, баллы записывать не нужно." };
   if (c.typeOn(day) === "l" && SC.lateOk(day.y, day.m, day.d)) return { ok: false, text: label + " отмечено опоздание — смена оплачивается, но баллы за неё в премию не идут, записывать их не нужно." };
   if (!c.isShift(c.typeOn(day))) return { ok: false, text: label + " по графику не смена. Отметьте смену в календаре или пришлите баллы с датой: 15.10 26." };
   if (ordOf(day) > ordOf(today)) return { ok: false, text: "Эта смена ещё не наступила." };
@@ -470,7 +480,7 @@ async function recordFromChat(env, u, day, p, today) {
 // Статистика или напоминание в конце смены. job: "end1" (21:45), "end2" (22:00), "sync" (баллы внесены позже)
 async function endOfShift(env, u, job, today) {
   const c = makeCalc(u.data || {}), t = c.typeOn(today), N = notifsOf(u);
-  if (!c.isShift(t) || pausedOn(u, today) || !N.end) return false;
+  if (!c.isShift(t) || pausedOn(u, today) || !N.end || c.senOn(today)) return false; // у старшего механика баллов нет
   if (job === "end2" && !N.rem2) return false;
   const id = dayId(today), p = c.ptsOn(today);
   if (p != null) {

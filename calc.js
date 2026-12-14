@@ -28,8 +28,18 @@
     const s = Object.assign({}, DEF, settings || {});
     s.rate = +s.rate; s.pct = +s.pct; s.minPts = +s.minPts; s.maxPts = +s.maxPts;
     s.types = Object.assign({}, TYPES0, s.types || {});
+    // Старший механик с даты from: своя оплата за смену и премия от смен (без баллов)
+    const sn = s.sen;
+    s.sen = sn && typeof sn === "object" && /^\d{4}-\d{2}-\d{2}$/.test(sn.from || "")
+      ? { from: sn.from, rate: sn.rate != null && sn.rate !== "" && isFinite(+sn.rate) ? +sn.rate : SEN.rate, pct: sn.pct != null && sn.pct !== "" && isFinite(+sn.pct) ? +sn.pct : SEN.pct } : null;
+    s.senSt = s.sen ? Object.assign({}, s, { rate: s.sen.rate }) : null;
     return s;
   }
+  const SEN = { rate: 6380, pct: 30 };
+  const dstr = (y, m, d) => key(y, m) + "-" + String(d).padStart(2, "0");
+  const senOn = (st, y, m, d) => !!(st.sen && dstr(y, m, +d) >= st.sen.from);
+  // Оплата дня с учётом должности в этот день
+  const payOn = (st, t, y, m, d) => pay(senOn(st, y, m, d) ? st.senSt : st, t);
   const pay = (st, t) => t === "w" ? st.rate : t === "o" ? 0 :
     (st.types[t] && st.types[t].pay != null && st.types[t].pay !== "" ? +st.types[t].pay : st.rate);
   const inBonus = (st, t) => t === "w" ? true : t === "o" ? false : !!(st.types[t] && st.types[t].bonus);
@@ -58,13 +68,15 @@
     const py = m === 0 ? y - 1 : y, pm = m === 0 ? 11 : m - 1, prev = months[key(py, pm)] || {};
     const cnt = { w: 0, x: 0, s: 0, a: 0, o: 0, l: 0 };
     let base = 0;
-    for (const d in cur) { const t = tpOn(cur[d], y, m, d); if (!t) continue; cnt[t]++; base += pay(st, t); }
-    let bonusBase = 0, bonusDays = 0, scored = 0, ptsSum = 0;
+    for (const d in cur) { const t = tpOn(cur[d], y, m, d); if (!t) continue; cnt[t]++; base += payOn(st, t, y, m, d); }
+    let bonusBase = 0, bonusDays = 0, scored = 0, ptsSum = 0, senBase = 0, senDays = 0;
     const lv = { full: 0, mid: 0, low: 0 }, list = [], dates = [];
     const add = (days, P, from, to, mo, yy) => {
       for (const d in days) {
         const t = tpOn(days[d], yy, mo, d);
         if (!t || +d < from || +d > to || !inBonus(st, t)) continue;
+        // Смены старшего механика: премия — процент от оплаты смен, баллы не считаются
+        if (senOn(st, yy, mo, d)) { senBase += payOn(st, t, yy, mo, d); senDays++; continue; }
         const o = ord(yy, mo, +d);
         bonusBase += pay(st, t); bonusDays++; dates.push(o);
         const p = P && P[d] != null ? +P[d] : null;
@@ -100,7 +112,9 @@
     if (live && counted) pDone--;
 
     const avgP = pDone ? (pSum - part) / pDone : null;
-    const bonusPct = pctFor(st, avgP), bonus = bonusBase * bonusPct / 100, bonusMax = bonusBase * st.pct / 100;
+    const senPct = st.sen ? st.sen.pct : 0, senBonus = senBase * senPct / 100;
+    const bonusPct = !bonusDays && senDays ? senPct : pctFor(st, avgP);
+    const bonus = bonusBase * bonusPct / 100 + senBonus, bonusMax = bonusBase * st.pct / 100 + senBonus;
     const goal = bonusDays * st.maxPts, left = bonusDays - pDone, need = goal - pSum;
     const perDay = need <= 0 ? 0 : left > 0 ? Math.ceil(need / left * 10 - 1e-9) / 10 : null;
     // Следующая ступень: сколько баллов за период нужно набрать (при всех сменах периода) и сколько она добавит
@@ -113,12 +127,13 @@
     const surplus = pDone ? done - pDone * st.maxPts : 0;
     // Прогноз, если остальные смены будут ровно по норме
     const projAvg = bonusDays ? (pSum - part + left * st.maxPts) / bonusDays : null;
-    const projBonus = bonusBase * pctFor(st, projAvg) / 100;
+    const projBonus = bonusBase * pctFor(st, projAvg) / 100 + senBonus;
     return {
       cnt, base, bonus, bonusMax, bonusBase, bonusPct, total: base + bonus,
       bonusDays, scored, ptsSum, avg: scored ? ptsSum / scored : null, lv, list, dates, pm,
       pSum, pDone, avgP, avgSrc: manual ? "manual" : (scored ? "daily" : "none"), live, part,
       goal, left, need, perDay, price, surplus, projBonus, nextStep, steps: STs,
+      senBase, senDays, senBonus, senPct,
     };
   }
   // Какой премиальный период у дня: с 21 числа — уже следующий месяц
@@ -136,7 +151,7 @@
     const P = payCfg(D.settings), days = (D.months || {})[key(y, m)] || {};
     if (P.mode === "fixed") return Object.keys(days).length ? Math.max(0, +P.fix || 0) : 0;
     const st = opts(D.settings); let s = 0;
-    for (const d in days) { const t = tp(days[d]); if (t && +d <= 15) s += pay(st, t); }
+    for (const d in days) { const t = tp(days[d]); if (t && +d <= 15) s += payOn(st, t, y, m, d); }
     return netv(D.settings, s);
   }
   // Зарплата за месяц: всё за месяц (смены и премия) минус аванс; приходит в следующем месяце
@@ -262,6 +277,6 @@
     return out;
   }
 
-  G.SmenyCalc = { steps, LATE_FROM, lateOk, PT_PRICES, PT_RATES, PT_NAMES, ptRate, ptPrices, ptFix, ptDay, ptMonth, ptWeek, ptNextPay, ptWeeks, VERSION, key, ord, opts, tp, pay, inBonus, isShift, pctFor, level, calc, periodOf, goalDay,
+  G.SmenyCalc = { SEN, senOn, payOn, steps, LATE_FROM, lateOk, PT_PRICES, PT_RATES, PT_NAMES, ptRate, ptPrices, ptFix, ptDay, ptMonth, ptWeek, ptNextPay, ptWeeks, VERSION, key, ord, opts, tp, tpOn, pay, inBonus, isShift, pctFor, level, calc, periodOf, goalDay,
     PAYDEF, payCfg, netv, advance, salary, HOLI, HOLI_Y, payDay, payDates, dim };
 })(typeof globalThis !== "undefined" ? globalThis : this);
