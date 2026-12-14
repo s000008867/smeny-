@@ -1277,15 +1277,6 @@ window.LOOK = (function(){
       <label for="maxPts">Баллы для полной премии<input id="maxPts" type="number" inputmode="numeric" min="0" step="1" value="24"></label>
     </div>
     <p class="hint" style="margin-top:10px">Премия — ступенями по среднему баллу за смену за отчётный период (с 21 по 20). Месячная норма — смены × норма за смену (18), при 15 сменах — 270 баллов. Перевыполнил норму на 11,11% (300 баллов) — премия 14% к окладу, на 22,22% (330) — 20%, на 33,33% (360) — 27%. Ниже первой ступени премии нет. Смена с опозданием больше 15 минут оплачивается, но в премию не идёт. Пока баллов нет, премия считается по максимуму.</p>
-    <h3 class="look-h">Должность</h3>
-    <div class="settings">
-      <label for="senRole">Должность<select id="senRole"><option value="">механик</option><option value="1">старший</option></select></label>
-      <label for="senFrom" class="senF">С даты<input id="senFrom" type="date"></label>
-      <label for="senRate" class="senF">Оплата за смену, ₽<input id="senRate" type="number" inputmode="numeric" min="0" step="10" placeholder="6380"></label>
-      <label for="senPct" class="senF">Премия от смен, %<input id="senPct" type="number" inputmode="decimal" min="0" step="1" placeholder="30"></label>
-    </div>
-    <p class="hint senF" style="margin-top:10px">До этой даты всё считается как у механика (ставка и премия по баллам выше). С этой даты — оплата старшего, а премия — процент от оплаты смен, баллы не нужны.</p>
-    <button class="link-btn senF" id="senOpen" type="button">Открыть раздел «Старший механик»</button>
     <div class="types" id="typeSettings"></div>
     <h3 class="look-h">Смена</h3>
     <div class="settings">
@@ -1534,12 +1525,12 @@ window.LOOK = (function(){
 <div class="pt-screen" id="ptScreen" role="dialog" aria-label="Парт-тайм" hidden></div>
 <div class="pt-screen" id="srScreen" role="dialog" aria-label="Старший механик" hidden></div>
 
-<nav class="tabbar" role="tablist" aria-label="Разделы">
+<nav class="tabbar has-sr" role="tablist" aria-label="Разделы">
   <i class="tb-ind" id="tbInd" aria-hidden="true"></i>
   <i class="tb-hi" id="tbHi" aria-hidden="true"><b id="tbHiIn"></b></i>
   <button role="tab" data-tab="main" aria-label="Календарь" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Календарь</span></button>
   <button type="button" class="tb-pt" id="tbPt" aria-label="Парт-тайм"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l3 11.5M5.5 17.5 9 9h7l-4 8.5H5.5M9 9 7.5 6H6"/></svg>Парт-тайм</button>
-  <button type="button" class="tb-sr" id="tbSr" aria-label="Старший механик" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Старший</button>
+  <button type="button" class="tb-sr" id="tbSr" aria-label="Старший механик"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Старший</button>
   <button role="tab" data-tab="money" aria-label="Деньги" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v4"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H20V9H5.5A2.5 2.5 0 0 1 3 7.5z"/><circle cx="16" cy="14.5" r="1.3" fill="currentColor"/></svg><span>Деньги</span></button>
   <button role="tab" data-tab="stat" aria-label="Статистика" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Статистика</span></button>
   <button role="tab" data-tab="set" aria-label="Настройки" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Настройки</span></button>
@@ -2367,28 +2358,8 @@ window.LOOK = (function(){
     renderQuick(); updatePreview(); render(); saveSettings();
   }
   ["rate","pct","minPts","maxPts"].forEach(id=>$(id).addEventListener("input", onRate));
-  // Должность: старший механик с даты — своя оплата и премия от смен (calc.js, settings.sen)
-  function renderSen(){
-    const S0=settings.sen, on=!!(S0 && S0.from);
-    $("senRole").value = on ? "1" : "";
-    document.querySelectorAll(".senF").forEach(e=>{ e.hidden=!on; });
-    $("tbSr").hidden=!on; document.querySelector(".tabbar").classList.toggle("has-sr", on); try{ moveInd(); }catch(e){}
-    if(on){ $("senFrom").value=S0.from; if(document.activeElement!==$("senRate")) $("senRate").value = S0.rate!=null ? S0.rate : SC.SEN.rate; if(document.activeElement!==$("senPct")) $("senPct").value = S0.pct!=null ? S0.pct : SC.SEN.pct; }
-  }
-  function onSen(){
-    if(!$("senRole").value){ delete settings.sen; }
-    else {
-      // по умолчанию — с 1-го числа следующего месяца
-      const nx=new Date(now.getFullYear(), now.getMonth()+1, 1);
-      const from=$("senFrom").value || (settings.sen && settings.sen.from) || iso(nx);
-      const r=parseFloat($("senRate").value), p=parseFloat($("senPct").value);
-      settings.sen={from, rate: isFinite(r)&&r>=0 ? r : SC.SEN.rate, pct: isFinite(p)&&p>=0 ? p : SC.SEN.pct};
-    }
-    renderSen(); updatePreview(); render(); saveSettings();
-    if(settings.sen) status("Раздел «Старший» — кнопка ★ внизу экрана.");
-  }
-  $("senRole").addEventListener("change", onSen);
-  ["senFrom","senRate","senPct"].forEach(id=>$(id).addEventListener("change", onSen));
+  // Должность «старший механик» включается в своём разделе (кнопка ★ внизу), здесь — только перерисовка
+  function renderSen(){ try{ renderSr(); }catch(e){} }
 
   function applySettings(s){
     if(!s) return;
@@ -3851,14 +3822,16 @@ window.LOOK = (function(){
     cc.appendChild(box);
     const apply=()=>{ const r=parseFloat(fRate.value), p=parseFloat(fPct.value);
       settings.sen={from: fFrom.value || iso(nx1), rate: isFinite(r)&&r>=0 ? r : SC.SEN.rate, pct: isFinite(p)&&p>=0 ? p : SC.SEN.pct};
-      renderSen(); render(); saveSettings(); renderSr(); };
+      if(!sen && settings.sen.from > iso(new Date(now.getFullYear(), now.getMonth(), now.getDate()))){ const [fy,fm]=settings.sen.from.split("-").map(Number); srView={y:fy, m:fm-1}; }
+      render(); saveSettings(); renderSr(); };
     if(sen){ [fFrom,fRate,fPct].forEach(i=>i.addEventListener("change", apply));
       cc.appendChild(el("p","pt-sub","До этой даты всё считается как у механика. С неё — оплата старшего, премия — процент от оплаты смен, баллы не нужны."));
       const off=el("button","pt-undo","Я не старший механик"); off.type="button"; off.onclick=()=>{ delete settings.sen; renderSen(); render(); saveSettings(); srClose(); }; cc.appendChild(off);
-    } else { const on=el("button","save-btn","Я старший механик"); on.type="button"; on.onclick=apply; cc.appendChild(on); }
+    } else { cc.appendChild(el("p","pt-sub","Укажите, с какого числа вы старший механик. До этой даты всё считается как сейчас, с неё — оплата старшего и премия процентом от смен, без баллов."));
+      const on=el("button","save-btn","Я старший механик"); on.type="button"; on.onclick=apply; cc.appendChild(on); }
     S.appendChild(cc);
   }
-  $("tbSr").onclick = srOpen; $("senOpen").onclick = srOpen;
+  $("tbSr").onclick = srOpen;
 
   let ptView = null;
 
