@@ -1727,6 +1727,8 @@ window.LOOK = (function(){
   const stOpts = () => SC.opts(settings);
   const pay = t => SC.pay(stOpts(), t);
   // Доп. смена в месяце y/m: оплата и процент премии (у старшего механика — свои, с даты повышения)
+  // Старший механик в этот день: баллов нет, премия — процент от оплаты смен
+  const senDay = (y, m, d) => SC.senOn(stOpts(), y, m, d);
   const xEarn = (y, m) => { const st=stOpts(), dEnd=new Date(y,m+1,0).getDate(), sen=SC.senOn(st, y, m, dEnd);
     return { px: SC.payOn(st, "x", y, m, dEnd), pct: inBonus("x") ? (sen ? st.sen.pct : settings.pct) : 0, sen }; };
   const inBonus = t => SC.inBonus(stOpts(), t);
@@ -1749,6 +1751,7 @@ window.LOOK = (function(){
       b.onclick = ()=>{ brush = t.k; closeEditor(); renderBrushes(); };
       box.appendChild(b);
     });
+    if(senDay(view.y, view.m, 1)){ if(brush==="p") brush="w"; return; }   // у старшего механика баллов нет
     const b = document.createElement("button");
     b.className = "brush t-p"; b.setAttribute("aria-pressed", brush==="p");
     b.innerHTML = '<span class="sw"></span>Баллы';
@@ -1787,7 +1790,12 @@ window.LOOK = (function(){
     const b = $("fxS2"); b.textContent = n + " ";
     if(rest){ const em=document.createElement("em"); em.textContent = rest; b.appendChild(em); }
     const tc = $("today"), t = (months[key(now.getFullYear(), now.getMonth())]||{})[now.getDate()];
-    tc.dataset.lbl = isShift(t) ? "Баллы сегодня" : "Сегодня";
+    // старший механик: баллов нет — вместо «Нужно в день» показываем процент премии, кнопки баллов и график убираем
+    const sen = senDay(now.getFullYear(), now.getMonth(), now.getDate());
+    if(sen){ $("fxS1L").textContent = "Премия от смен"; $("fxS1").textContent = pctTxt(stOpts().sen.pct); }
+    $("fxPts").hidden = sen;
+    if(sen) document.querySelector(".fx-chart").classList.add("fx-empty");
+    tc.dataset.lbl = isShift(t) && !sen ? "Баллы сегодня" : "Сегодня";
     // то, что раньше делал :has() в стилях — теперь один раз после перерисовки
     document.querySelector(".fx-row").classList.toggle("off", tc.hidden);
     document.querySelector(".fx-rep").classList.toggle("off", $("tQuick").hidden);
@@ -1795,7 +1803,9 @@ window.LOOK = (function(){
     syncTotq();
     try{ if(tab==="stat") renderFxReport(); }catch(e){}
   }
+  let brSen=null;   // кисть «Баллы» видна, только если месяц не целиком у старшего механика
   function render(){
+    try{ const sv=senDay(view.y, view.m, 1); if(sv!==brSen){ brSen=sv; renderBrushes(); } }catch(e){}
     try{ fixTodayTotal(); }catch(e){}
     try{ renderFx(); }catch(e){}
     try{ renderMain(); }finally{ try{ renderFxSide(); }catch(e){} }
@@ -1925,6 +1935,15 @@ window.LOOK = (function(){
     const goToday=()=>{ view={y:t0.getFullYear(), m:t0.getMonth()}; render(); };
     const mark=v=>{ goToday(); const k=key(view.y,view.m), days=Object.assign({}, months[k]||{}); days[t0.getDate()]=v; months[k]=days; sfx.mark(v); render(); scheduleSave(k); };
     const enter=()=>{ goToday(); brush="p"; renderBrushes(); openEditor(t0.getDate()); $("editor").scrollIntoView({block:"center"}); };
+    if(isShift(type) && senDay(t0.getFullYear(), t0.getMonth(), t0.getDate())){
+      // старший механик: вместо цели по баллам — сколько приносит смена
+      setChip(type==="x" ? "Сегодня доп. смена" : "Сегодня смена", type==="x" ? "extra" : "accent");
+      const st0=stOpts(), pd=SC.payOn(st0, type, t0.getFullYear(), t0.getMonth(), t0.getDate()), pr=inBonus(type) ? st0.sen.pct : 0;
+      $("tBig").innerHTML = '<span class="tb-n num">'+fmt(SC.netv(settings, pd*(1+pr/100)))+'</span><span class="tb-l">за смену<br>с премией</span>';
+      $("tText").innerHTML = '<span class="tf">премия '+pctTxt(pr)+' от смен</span><span class="tf">баллы не нужны</span>';
+      btn("Заметка к смене", enter);
+      return;
+    }
     if(isShift(type)){
       setChip(type==="x" ? "Сегодня доп. смена" : "Сегодня смена", type==="x" ? "extra" : "accent");
       const pill=(t,cls)=>'<span class="tf'+(cls?' '+cls:'')+'">'+t+'</span>';
@@ -1962,7 +1981,7 @@ window.LOOK = (function(){
     if(next){
       const np=periodOf(next), ns=periodStats(np.y, np.m);
       const when = (next-t0)===86400000 ? "завтра" : WDN[next.getDay()]+", "+next.getDate()+" "+GEN[next.getMonth()];
-      nextTxt = "Следующая смена — "+when+(ns.perDay>0 ? ", цель "+(g=>g+" "+pW(g))(goalDay(ns.perDay))+"." : ".");
+      nextTxt = "Следующая смена — "+when+(ns.perDay>0 && !senDay(next.getFullYear(), next.getMonth(), next.getDate()) ? ", цель "+(g=>g+" "+pW(g))(goalDay(ns.perDay))+"." : ".");
     }
     if(type==="o"){ el.classList.add("rest"); setChip("Сегодня выходной","off"); $("tBig").innerHTML="Отдыхайте"; $("tText").textContent = nextTxt || "Смены впереди пока не отмечены."; }
     else if(type==="s"){ setChip("Больничный","sick"); $("tBig").innerHTML="Выздоравливайте"; $("tText").textContent = nextTxt; }
@@ -1983,6 +2002,10 @@ window.LOOK = (function(){
     const sum = c.pSum, done = c.pDone, avg = c.avgP, source = c.avgSrc==="manual" ? "manual" : "daily";
     const left = c.bonusDays - done;
     $("ptsTitle").textContent = "Баллы · 21 "+GEN[c.pm].slice(0,3)+" – 20 "+GEN[pp.m].slice(0,3);
+    // период целиком у старшего механика: баллов нет — оставляем только «Следующая смена»
+    const senP = !c.bonusDays && c.senDays>0;
+    if(senP) $("ptsTitle").textContent = "Смены · 21 "+GEN[c.pm].slice(0,3)+" – 20 "+GEN[pp.m].slice(0,3);
+    $("tqOpen").hidden = senP; ["ptsTarget","ptsAvg"].forEach(id=>{ $(id).closest(".tile").hidden=senP; }); document.querySelector(".tile.ring").hidden=senP;
     $("ptsTotal").textContent = f1(sum);
     $("ptsGoal").textContent = c.bonusDays ? "из "+goal : c.senDays ? "баллы не нужны" : "смен нет";
     const ratio = goal ? Math.min(1, sum/goal) : 0, ring=$("ptsRing");
@@ -1992,7 +2015,7 @@ window.LOOK = (function(){
     // Сколько нужно набирать в каждую оставшуюся смену, чтобы в среднем выйти на норму за период
     const need = Math.round((goal - sum)*10)/10, tgt=$("ptsTarget"), tsub=$("ptsTargetSub");
     tgt.classList.remove("txt");
-    if(!c.bonusDays){ tgt.textContent="—"; tsub.textContent=""; }
+    if(!c.bonusDays){ tgt.textContent="—"; tsub.textContent= c.senDays ? "баллы не нужны" : ""; }
     else if(need<=0){ tgt.textContent="Цель есть"; tgt.classList.add("txt"); tsub.textContent="набрано на "+f1(-need)+" больше"; }
     else if(left<=0){ tgt.textContent="Смен нет"; tgt.classList.add("txt"); tsub.textContent="не хватило "+f1(need); }
     else { const pd=Math.ceil(need/left*10-1e-9)/10; tgt.textContent=f1(pd); tsub.textContent = f1(need)+" за "+plural(left,"оставшуюся смену","оставшиеся смены","оставшихся смен"); }
@@ -2102,6 +2125,9 @@ window.LOOK = (function(){
   function openEditor(d){
     sel = d; const k=key(view.y,view.m), P=pts[k]||{};
     $("editor").hidden=false; $("edDay").textContent = d+" "+GEN[view.m];
+    const sen=senDay(view.y, view.m, d);
+    ["edMinus","edQuick","edPad","edPreview","edClear"].forEach(id=>{ const e=$(id); (id==="edMinus" ? e.parentNode : e).hidden=sen; });
+    $("edHint").textContent = sen ? "Заметка к смене" : "Баллы за смену";
     $("edInput").value = P[d]!=null ? P[d] : "";
     $("edNote").value = (dayx[ds(view.y,view.m,d)]||{}).note || "";
     updatePreview(); render();
@@ -3176,7 +3202,7 @@ window.LOOK = (function(){
   // Быстрые кнопки категорий в карточке «Сегодня»
   function renderTodayQuick(){
     const box=$("tQuick"), t0=new Date(now.getFullYear(), now.getMonth(), now.getDate()), y=t0.getFullYear(), m=t0.getMonth(), d=t0.getDate();
-    if(!isShift(typeOn(t0))){ box.hidden=true; return; }
+    if(!isShift(typeOn(t0)) || senDay(y,m,d)){ box.hidden=true; return; }   // у старшего механика баллов (и ремонтов в баллах) нет
     const id=ds(y,m,d), all=(dayData(id).reps||[]), reps=all.filter(r=>r.b==null), C=repCats(), curP=ptsOn(t0);
     box.hidden=false; box.textContent="";
     const sumNow = all.length ? daySum(id) : (curP||0);
@@ -3342,7 +3368,7 @@ window.LOOK = (function(){
         months[k]=days; render(); scheduleSave(k); closeDayMenu(); if(isShift(days[d])) openDayMenu(d, anchor); };
       types.appendChild(b); });
     m.appendChild(types);
-    if(isShift(t)){
+    if(isShift(t) && !senDay(view.y, view.m, d)){
       const ptsRow=el("div","pm-pts"), cur=P[d]!=null ? +P[d] : null, N=settings.maxPts, base=[N-6,N-4,N-2,N,N+2,N+4,N+6].filter(v=>v>0);
       base.forEach(v=>{ const b=el("button","num lv-"+level(v), String(v)); b.setAttribute("aria-pressed", String(cur===v));
         b.onclick=()=>{ offerUndo(d+" "+GEN[view.m]+": "+v+" "+pW(v), snap([k],[])); pts[k]=Object.assign({}, pts[k]||{}); const old=pts[k][d]; pts[k][d]=v; normCheck(ds(view.y,view.m,d), old, v); render(); scheduleSave(k); sfx.points(v, N); closeDayMenu(); };
@@ -3350,7 +3376,7 @@ window.LOOK = (function(){
       m.appendChild(el("span","hint","Баллы за смену"+(cur!=null ? ": сейчас "+f1(cur) : ""))); m.appendChild(ptsRow);
     }
     const row=el("div","pm-row");
-    if(isShift(t)){ const e2=el("button","link-btn","Другое число и заметка"); e2.onclick=()=>{ closeDayMenu(); brush="p"; renderBrushes(); openEditor(d); setTimeout(()=>$("editor").scrollIntoView({block:"center", behavior:"smooth"}), 50); }; row.appendChild(e2); }
+    if(isShift(t)){ const e2=el("button","link-btn", senDay(view.y, view.m, d) ? "Заметка к смене" : "Другое число и заметка"); e2.onclick=()=>{ closeDayMenu(); brush="p"; renderBrushes(); openEditor(d); setTimeout(()=>$("editor").scrollIntoView({block:"center", behavior:"smooth"}), 50); }; row.appendChild(e2); }
     const cl=el("button","link-btn","Закрыть"); cl.onclick=closeDayMenu; row.appendChild(cl);
     m.appendChild(row);
     shade.onclick=closeDayMenu;
