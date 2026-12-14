@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#eef1ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Смены">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
-<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}img{max-width:100%}[hidden]{display:none!important}html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}button,label,.day,.tabbar,summary{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input:not(#edInput):not(#tqPts),select,textarea{font-size:16px!important}</style>
 <title>Календарь смен</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -195,33 +195,24 @@ summary{cursor:pointer;font-weight:600}
 .backup p{margin:0;font-size:13px;color:var(--muted)}
 .backup .row{display:flex;flex-wrap:wrap;gap:8px}
 .ghost-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
-/* ---- Заставка: живая — шестерёнка крутится, дни календаря отмечаются, тёплое свечение ---- */
-.splash{position:fixed;inset:0;z-index:50;overflow:hidden;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(60% 40% at 50% 42%,#3a2716 0%,#17110b 60%,#0d0a07 100%);transition:opacity .5s ease,filter .5s ease,transform .5s ease}
-.splash.out{opacity:0;filter:blur(18px);transform:scale(1.06);pointer-events:none}
-.sp-blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;pointer-events:none}
-.sp-blob.b1{width:340px;height:340px;left:-120px;top:8%;background:#c8761f;animation:spDrift 9s ease-in-out infinite alternate}
-.sp-blob.b2{width:300px;height:300px;right:-120px;bottom:6%;background:#8a4b1c;animation:spDrift 11s ease-in-out infinite alternate-reverse}
-.sp-blob.b3{width:220px;height:220px;left:50%;top:55%;margin-left:-110px;background:#2aa489;opacity:.22;animation:spDrift 13s ease-in-out infinite alternate}
-@keyframes spDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,-30px) scale(1.15)}}
-.splash-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px}
-.splash-logo{width:136px;height:136px;border-radius:50%;overflow:hidden;animation:spLogoIn .9s cubic-bezier(.2,.8,.2,1) both,spGlow 2.4s ease-in-out .9s infinite}
-@keyframes spLogoIn{from{opacity:0;filter:blur(14px);transform:scale(.7) rotate(-20deg)}to{opacity:1;filter:none;transform:none}}
-@keyframes spGlow{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 0 rgba(242,163,58,.0)}50%{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 46px 6px rgba(242,163,58,.38)}}
-.sp-gear{transform-box:view-box;transform-origin:50% 50%;animation:spSpin 14s linear infinite}
-@keyframes spSpin{to{transform:rotate(360deg)}}
-.sp-c{transform-box:fill-box;transform-origin:50% 50%;animation:spPop .38s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.45s + var(--i) * .07s)}
-@keyframes spPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
-.sp-check{stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .4s ease-out 1.25s forwards}
-@keyframes spDraw{to{stroke-dashoffset:0}}
-.splash-name{display:flex;font-family:var(--font-display);font-weight:700;font-size:32px;letter-spacing:-.01em;color:#f6ead8}
-.splash-name span{display:inline-block;animation:spRise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.35s + var(--i) * .06s)}
-@keyframes spRise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-.splash-sub{font-size:14px;color:#c9b59a;margin-top:-8px;letter-spacing:.04em;animation:spRise .6s .7s both}
-.splash-bar{width:120px;height:3px;border-radius:999px;background:rgba(246,234,216,.14);overflow:hidden;margin-top:6px;animation:spRise .5s .8s both}
-.splash-bar i{display:block;width:40%;height:100%;border-radius:999px;background:linear-gradient(90deg,transparent,#f2a33a,transparent);animation:spLoad 1.1s ease-in-out infinite}
-@keyframes spLoad{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-@media (prefers-reduced-motion: reduce){.splash *,.splash-in,.splash-logo{animation:none!important}.splash{transition:none}.sp-check{stroke-dashoffset:0}}
+/* ---- Заставка в духе «Гардероба»: на чёрном рисуется белый знак (календарь с галочкой), потом заготовки экрана с бледным знаком, потом приложение ---- */
+.splash{--sk:rgba(255,255,255,.07);position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000;transition:opacity .4s}
+.splash svg{position:relative;z-index:1;width:84px;height:84px;overflow:visible;transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
+.splash .sp-l{stroke:#fff;stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .55s cubic-bezier(.55,0,.35,1) forwards}
+.splash .sp-l.l2{animation-delay:.45s}.splash .sp-l.l3{animation-delay:.7s}
+.splash .sp-g{transform-origin:256px 258px;animation:spTie .5s 1.1s cubic-bezier(.3,1.6,.5,1)}
+@keyframes spDraw{to{stroke-dashoffset:0}}@keyframes spTie{40%{transform:scale(1.12)}70%{transform:scale(.96)}}
+.sp-skl{position:absolute;inset:0;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 0;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .35s}
+.sp-skl i,.sp-skl b{display:block;border-radius:22px;background:var(--sk);position:relative;overflow:hidden}
+.sp-skl i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);transform:translateX(-100%);animation:spSh 1.2s infinite}
+.sp-skl .s1{width:190px;height:34px;border-radius:12px;margin-bottom:10px}
+.sp-skl b{background:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}.sp-skl b i{height:150px}
+.sp-skl .s2{height:46px;border-radius:18px}.sp-skl .s3{height:300px}
+.sp-skl .s4{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:62px;border-radius:26px}
+.splash.sk .sp-skl{opacity:1}.splash.sk svg{transform:scale(1.5);opacity:.13}.splash.sk .sp-l{animation:none;stroke-dashoffset:0}
+.splash.out{opacity:0;pointer-events:none}
+@keyframes spSh{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion: reduce){.splash *{animation:none!important;stroke-dashoffset:0!important}.splash{transition:none}}
 .tiles-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:-8px;padding:0 2px}
 .tiles-head span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -889,6 +880,7 @@ body.pt-on{overflow:hidden}
 /* «Баллы сегодня» */
 :root[data-skin=mono] .todaycard::before{color:#8e8e93!important}
 :root[data-skin=mono] .todaycard .big{font-size:36px!important;letter-spacing:-.03em;color:#fff!important}
+:root[data-skin=mono] .todaycard.nonum .big{font-size:22px!important;line-height:1.15}
 :root[data-skin=mono] .todaycard .row{flex-wrap:wrap;gap:4px!important}
 :root[data-skin=mono] .todaycard .tf{font-size:11px!important;padding:3px 8px!important;white-space:nowrap}
 :root[data-skin=mono] .todaycard .tf,:root[data-skin=mono] .todaycard .chip{background:#2c2c30!important;border:none!important;border-radius:999px!important;color:#e5e5ea!important}
@@ -1209,7 +1201,7 @@ window.LOOK = (function(){
 <body>
 <div class="lock" id="lock" role="alertdialog" aria-modal="true" aria-labelledby="lockTx" hidden><div class="lock-in"><div class="lock-ic" aria-hidden="true">🔒</div><b>Смены закрыты</b><p id="lockTx">Подтвердите, что это вы</p><button class="save-btn" id="lockBtn">Открыть</button></div></div>
 <script>try{ if(localStorage.getItem("salary:lock")==="1" && /tgWebApp/.test(location.hash+location.search)) document.getElementById("lock").hidden=false; }catch(e){}</script>
-<div class="splash" id="splash" aria-hidden="true"><i class="sp-blob b1"></i><i class="sp-blob b2"></i><i class="sp-blob b3"></i><div class="splash-in"><div class="splash-logo"><svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true" viewBox="0 0 640 640"><defs><radialGradient id="splbg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#2a241b"/><stop offset="1" stop-color="#0f0d0a"/></radialGradient></defs><rect width="640" height="640" fill="url(#splbg)"/><g class="sp-gear"><path d="M560.0,320.0 L559.8,330.1 L587.5,336.6 L585.6,355.9 L557.2,356.8 L555.4,366.8 L553.2,376.7 L579.1,388.4 L573.5,407.1 L545.4,402.4 L541.7,411.8 L537.7,421.1 L560.8,437.7 L551.6,454.8 L525.0,444.8 L519.6,453.3 L513.7,461.6 L533.2,482.4 L520.9,497.4 L496.7,482.4 L489.7,489.7 L482.4,496.7 L497.4,520.9 L482.4,533.2 L461.6,513.7 L453.3,519.6 L444.8,525.0 L454.8,551.6 L437.7,560.8 L421.1,537.7 L411.8,541.7 L402.4,545.4 L407.1,573.5 L388.4,579.1 L376.7,553.2 L366.8,555.4 L356.8,557.2 L355.9,585.6 L336.6,587.5 L330.1,559.8 L320.0,560.0 L309.9,559.8 L303.4,587.5 L284.1,585.6 L283.2,557.2 L273.2,555.4 L263.3,553.2 L251.6,579.1 L232.9,573.5 L237.6,545.4 L228.2,541.7 L218.9,537.7 L202.3,560.8 L185.2,551.6 L195.2,525.0 L186.7,519.6 L178.4,513.7 L157.6,533.2 L142.6,520.9 L157.6,496.7 L150.3,489.7 L143.3,482.4 L119.1,497.4 L106.8,482.4 L126.3,461.6 L120.4,453.3 L115.0,444.8 L88.4,454.8 L79.2,437.7 L102.3,421.1 L98.3,411.8 L94.6,402.4 L66.5,407.1 L60.9,388.4 L86.8,376.7 L84.6,366.8 L82.8,356.8 L54.4,355.9 L52.5,336.6 L80.2,330.1 L80.0,320.0 L80.2,309.9 L52.5,303.4 L54.4,284.1 L82.8,283.2 L84.6,273.2 L86.8,263.3 L60.9,251.6 L66.5,232.9 L94.6,237.6 L98.3,228.2 L102.3,218.9 L79.2,202.3 L88.4,185.2 L115.0,195.2 L120.4,186.7 L126.3,178.4 L106.8,157.6 L119.1,142.6 L143.3,157.6 L150.3,150.3 L157.6,143.3 L142.6,119.1 L157.6,106.8 L178.4,126.3 L186.7,120.4 L195.2,115.0 L185.2,88.4 L202.3,79.2 L218.9,102.3 L228.2,98.3 L237.6,94.6 L232.9,66.5 L251.6,60.9 L263.3,86.8 L273.2,84.6 L283.2,82.8 L284.1,54.4 L303.4,52.5 L309.9,80.2 L320.0,80.0 L330.1,80.2 L336.6,52.5 L355.9,54.4 L356.8,82.8 L366.8,84.6 L376.7,86.8 L388.4,60.9 L407.1,66.5 L402.4,94.6 L411.8,98.3 L421.1,102.3 L437.7,79.2 L454.8,88.4 L444.8,115.0 L453.3,120.4 L461.6,126.3 L482.4,106.8 L497.4,119.1 L482.4,143.3 L489.7,150.3 L496.7,157.6 L520.9,142.6 L533.2,157.6 L513.7,178.4 L519.6,186.7 L525.0,195.2 L551.6,185.2 L560.8,202.3 L537.7,218.9 L541.7,228.2 L545.4,237.6 L573.5,232.9 L579.1,251.6 L553.2,263.3 L555.4,273.2 L557.2,283.2 L585.6,284.1 L587.5,303.4 L559.8,309.9 Z" fill="#f2a33a"/></g><circle cx="320" cy="320" r="200" fill="#1b1712"/><circle cx="320.0" cy="534.0" r="9" fill="#16130f"/><circle cx="116.5" cy="386.1" r="9" fill="#16130f"/><circle cx="194.2" cy="146.9" r="9" fill="#16130f"/><circle cx="445.8" cy="146.9" r="9" fill="#16130f"/><circle cx="523.5" cy="386.1" r="9" fill="#16130f"/><rect x="195" y="208" width="250" height="238" rx="30" fill="#f1ece4"/><path d="M195 238 a30 30 0 0 1 30 -30 h190 a30 30 0 0 1 30 30 v28 h-250 z" fill="#2c261d"/><rect x="250" y="186" width="22" height="50" rx="11" fill="#f2a33a"/><rect x="368" y="186" width="22" height="50" rx="11" fill="#f2a33a"/><rect class="sp-c" style="--i:1" x="213" y="282" width="52" height="44" rx="10" fill="#16130f"/><rect class="sp-c" style="--i:2" x="273" y="282" width="52" height="44" rx="10" fill="#16130f"/><rect x="336" y="285" width="46" height="38" rx="8" fill="none" stroke="#c9bfae" stroke-width="5"/><rect class="sp-c" style="--i:3" x="393" y="282" width="52" height="44" rx="10" fill="#f2a33a"/><path class="sp-check" pathLength="1" d="M407 305 l9 9 l16 -18" stroke="#16130f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect class="sp-c" style="--i:4" x="213" y="334" width="52" height="44" rx="10" fill="#16130f"/><rect class="sp-c" style="--i:5" x="273" y="334" width="52" height="44" rx="10" fill="#16130f"/><rect class="sp-c" style="--i:6" x="333" y="334" width="52" height="44" rx="10" fill="#16130f"/><rect x="396" y="337" width="46" height="38" rx="8" fill="none" stroke="#c9bfae" stroke-width="5"/><rect x="216" y="389" width="46" height="38" rx="8" fill="none" stroke="#c9bfae" stroke-width="5"/><rect x="276" y="389" width="46" height="38" rx="8" fill="none" stroke="#c9bfae" stroke-width="5"/><rect class="sp-c" style="--i:7" x="333" y="386" width="52" height="44" rx="10" fill="#16130f"/><rect class="sp-c" style="--i:8" x="393" y="386" width="52" height="44" rx="10" fill="#16130f"/></svg></div><div class="splash-name" aria-label="Смены"><span style="--i:0">С</span><span style="--i:1">м</span><span style="--i:2">е</span><span style="--i:3">н</span><span style="--i:4">ы</span></div><div class="splash-sub">календарь механика</div><div class="splash-bar"><i></i></div></div></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="sp-skl"><i class="s1"></i><b><i></i><i></i></b><i class="s2"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></div><svg viewBox="0 0 512 512"><g class="sp-g" fill="none" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path class="sp-l" pathLength="1" d="M256 156H332A44 44 0 0 1 376 200V352A44 44 0 0 1 332 396H180A44 44 0 0 1 136 352V200A44 44 0 0 1 180 156Z"/><path class="sp-l l2" pathLength="1" d="M200 120V180M312 120V180"/><path class="sp-l l3" pathLength="1" d="M198 282L240 322L318 240"/></g></svg></div>
 <div class="wrap">
   <section class="notice" id="notice" hidden aria-live="polite">
     <b id="noticeTitle"></b>
@@ -1710,10 +1702,11 @@ window.LOOK = (function(){
   function hideSplash(){
     if(splashGone) return; splashGone=true;
     const el=$("splash"); if(!el) return;
-    // заставка держится ~1,6 с — успевают отметиться дни и галочка; без анимаций (настройка телефона) — сразу
+    // заставка держится ~2 с — успевает нарисоваться знак; без анимаций (настройка телефона) — сразу
     const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wait=Math.max(0, (reduce ? 300 : 1600)-(((window.performance && performance.now())||0)-bootAt));
-    setTimeout(()=>{ el.classList.add("out"); try{ ringIntro(); }catch(e){} setTimeout(()=>el.remove(), 550); }, wait);
+    const wait=Math.max(0, (reduce ? 300 : 1450)-(((window.performance && performance.now())||0)-bootAt));
+    // как в «Гардеробе»: знак нарисован → заготовки экрана с бледным знаком → приложение
+    setTimeout(()=>{ el.classList.add("sk"); setTimeout(()=>{ el.classList.add("out"); try{ ringIntro(); }catch(e){} setTimeout(()=>el.remove(), 450); }, reduce ? 0 : 520); }, wait);
   }
   setTimeout(hideSplash, 4000);
   let view = {y: now.getFullYear(), m: now.getMonth()};
