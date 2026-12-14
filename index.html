@@ -1270,6 +1270,14 @@ window.LOOK = (function(){
       <label for="maxPts">Баллы для полной премии<input id="maxPts" type="number" inputmode="numeric" min="0" step="1" value="24"></label>
     </div>
     <p class="hint" style="margin-top:10px">Премия — ступенями по среднему баллу за смену за отчётный период (с 21 по 20). Месячная норма — смены × норма за смену (18), при 15 сменах — 270 баллов. Перевыполнил норму на 11,11% (300 баллов) — премия 14% к окладу, на 22,22% (330) — 20%, на 33,33% (360) — 27%. Ниже первой ступени премии нет. Смена с опозданием больше 15 минут оплачивается, но в премию не идёт. Пока баллов нет, премия считается по максимуму.</p>
+    <h3 class="look-h">Должность</h3>
+    <div class="settings">
+      <label for="senRole">Должность<select id="senRole"><option value="">механик</option><option value="1">старший</option></select></label>
+      <label for="senFrom" class="senF">С даты<input id="senFrom" type="date"></label>
+      <label for="senRate" class="senF">Оплата за смену, ₽<input id="senRate" type="number" inputmode="numeric" min="0" step="10" placeholder="6380"></label>
+      <label for="senPct" class="senF">Премия от смен, %<input id="senPct" type="number" inputmode="decimal" min="0" step="1" placeholder="30"></label>
+    </div>
+    <p class="hint senF" style="margin-top:10px">До этой даты всё считается как у механика (ставка и премия по баллам выше). С этой даты — оплата старшего, а премия — процент от оплаты смен, баллы не нужны.</p>
     <div class="types" id="typeSettings"></div>
     <h3 class="look-h">Смена</h3>
     <div class="settings">
@@ -1718,6 +1726,9 @@ window.LOOK = (function(){
   const nowParts = () => { const t=new Date(); return {y:t.getFullYear(), m:t.getMonth(), d:t.getDate(), hm:t.getHours()*60+t.getMinutes()}; };
   const stOpts = () => SC.opts(settings);
   const pay = t => SC.pay(stOpts(), t);
+  // Доп. смена в месяце y/m: оплата и процент премии (у старшего механика — свои, с даты повышения)
+  const xEarn = (y, m) => { const st=stOpts(), dEnd=new Date(y,m+1,0).getDate(), sen=SC.senOn(st, y, m, dEnd);
+    return { px: SC.payOn(st, "x", y, m, dEnd), pct: inBonus("x") ? (sen ? st.sen.pct : settings.pct) : 0, sen }; };
   const inBonus = t => SC.inBonus(stOpts(), t);
   const isShift = SC.isShift;
   // Процент премии за день по баллам: меньше минимума — 0, дальше равномерно до максимума.
@@ -1835,12 +1846,21 @@ window.LOOK = (function(){
     TYPES.forEach(t=>{
       const n = c.cnt[t.k]; if(!n && t.k!=="w") return;
       if(t.k==="o"){ row(t.plural+": "+dayz(n), "—", null, t.k); return; }
-      const p = pay(t.k);
-      row(t.plural+": "+n+(p? " × "+fmt(p) : " (без оплаты)"), fmt(n*p), null, t.k);
+      // оплата по дням: с даты повышения смены идут по ставке старшего
+      const st0=stOpts(), dm=months[key(y,m)]||{}, ps=[];
+      for(const d in dm) if(SC.tpOn(dm[d], y, m, d)===t.k) ps.push(SC.payOn(st0, t.k, y, m, d));
+      const sum=ps.reduce((a,b)=>a+b,0), same=ps.every(v=>v===ps[0]), p = ps.length ? ps[0] : pay(t.k);
+      row(t.plural+": "+n+(!sum && !p ? " (без оплаты)" : same ? " × "+fmt(p) : ""), fmt(ps.length ? sum : n*p), null, t.k);
     });
-    row("Премия "+pctTxt(c.bonusPct)+": 21 "+GEN[c.pm]+" – 20 "+GEN[m]+", "+shifts(c.bonusDays)+" × "+fmt(settings.rate)+" × "+pctTxt(c.bonusPct), fmt(c.bonus));
-    if(c.avgP!=null) row("Средний балл за период: "+(Math.round(c.avgP*10)/10).toString().replace(".",",")+" (полная премия от "+settings.maxPts+")", "");
-    else row("Баллов за период пока нет, премия посчитана по "+settings.pct+"%", "");
+    const per0 = "21 "+GEN[c.pm]+" – 20 "+GEN[m];
+    if(!c.senDays) row("Премия "+pctTxt(c.bonusPct)+": "+per0+", "+shifts(c.bonusDays)+" × "+fmt(settings.rate)+" × "+pctTxt(c.bonusPct), fmt(c.bonus));
+    else {
+      // старший механик: премия — процент от оплаты смен; в переходный период смены механика — по баллам
+      if(c.bonusDays) row("Премия механика "+pctTxt(c.bonusPct)+": "+shifts(c.bonusDays)+" × "+fmt(settings.rate)+" × "+pctTxt(c.bonusPct), fmt(c.bonus-c.senBonus));
+      row("Премия старшего "+pctTxt(c.senPct)+": "+(c.bonusDays ? "" : per0+", ")+shifts(c.senDays)+" × "+fmt(c.senBase/c.senDays)+" × "+pctTxt(c.senPct), fmt(c.senBonus));
+    }
+    if(c.bonusDays || !c.senDays){ if(c.avgP!=null) row("Средний балл за период: "+(Math.round(c.avgP*10)/10).toString().replace(".",",")+" (полная премия от "+settings.maxPts+")", "");
+    else row("Баллов за период пока нет, премия посчитана по "+settings.pct+"%", ""); }
     if(c.bonusMax-c.bonus>0.5) row("Недобрано до максимума", "−"+fmt(c.bonusMax-c.bonus));
     row("Итого", fmt(c.total), "sum");
     // Баллы — за текущий период премии: с 21-го числа он уже следующий (21 окт – 20 ноя), а деньги — за календарный месяц
@@ -1964,7 +1984,7 @@ window.LOOK = (function(){
     const left = c.bonusDays - done;
     $("ptsTitle").textContent = "Баллы · 21 "+GEN[c.pm].slice(0,3)+" – 20 "+GEN[pp.m].slice(0,3);
     $("ptsTotal").textContent = f1(sum);
-    $("ptsGoal").textContent = c.bonusDays ? "из "+goal : "смен нет";
+    $("ptsGoal").textContent = c.bonusDays ? "из "+goal : c.senDays ? "баллы не нужны" : "смен нет";
     const ratio = goal ? Math.min(1, sum/goal) : 0, ring=$("ptsRing");
     ring.setAttribute("stroke-dasharray", (ratio*163.4).toFixed(1)+" 164");
     ring.setAttribute("stroke", avg==null || level(avg)==="full" ? "var(--accent)" : level(avg)==="mid" ? "var(--mid)" : "var(--absent)");
@@ -1991,7 +2011,8 @@ window.LOOK = (function(){
       $("tileNextSub").textContent = (dd===1 ? "завтра" : "через "+dayz(dd))+(ns.perDay>0 ? " · цель "+goalDay(ns.perDay) : "");
     } else { $("tileNext").textContent="не отмечена"; $("tileNextSub").textContent="отметьте смены в календаре"; }
     renderAnalysis(c);
-    if(source==="manual") $("ptsNote").textContent = "Общее количество введено вручную: "+f1(+T0.pts)+" по "+shortDate(T0.upTo)+" включительно"+(sum>+T0.pts ? ", плюс "+f1(sum-T0.pts)+" за смены после этой даты" : "")+". Отработано "+shifts(done)+", осталось "+shifts(left)+".";
+    if(c.senDays && !c.bonusDays) $("ptsNote").textContent = "Вы старший механик: премия "+pctTxt(c.senPct)+" от оплаты смен, баллы на неё не влияют.";
+    else if(source==="manual") $("ptsNote").textContent = "Общее количество введено вручную: "+f1(+T0.pts)+" по "+shortDate(T0.upTo)+" включительно"+(sum>+T0.pts ? ", плюс "+f1(sum-T0.pts)+" за смены после этой даты" : "")+". Отработано "+shifts(done)+", осталось "+shifts(left)+".";
     else $("ptsNote").textContent = left>0 ? "Без баллов ещё "+shifts(left)+" в этом периоде." : (c.bonusDays? "Баллы внесены за все смены периода." : "");
     $("totClear").hidden = source!=="manual";
     // Новый период начался — итог прошлого сохраняется и показывается одной строкой
@@ -2310,6 +2331,26 @@ window.LOOK = (function(){
     renderQuick(); updatePreview(); render(); saveSettings();
   }
   ["rate","pct","minPts","maxPts"].forEach(id=>$(id).addEventListener("input", onRate));
+  // Должность: старший механик с даты — своя оплата и премия от смен (calc.js, settings.sen)
+  function renderSen(){
+    const S0=settings.sen, on=!!(S0 && S0.from);
+    $("senRole").value = on ? "1" : "";
+    document.querySelectorAll(".senF").forEach(e=>{ e.hidden=!on; });
+    if(on){ $("senFrom").value=S0.from; if(document.activeElement!==$("senRate")) $("senRate").value = S0.rate!=null ? S0.rate : SC.SEN.rate; if(document.activeElement!==$("senPct")) $("senPct").value = S0.pct!=null ? S0.pct : SC.SEN.pct; }
+  }
+  function onSen(){
+    if(!$("senRole").value){ delete settings.sen; }
+    else {
+      // по умолчанию — с 1-го числа следующего месяца
+      const nx=new Date(now.getFullYear(), now.getMonth()+1, 1);
+      const from=$("senFrom").value || (settings.sen && settings.sen.from) || iso(nx);
+      const r=parseFloat($("senRate").value), p=parseFloat($("senPct").value);
+      settings.sen={from, rate: isFinite(r)&&r>=0 ? r : SC.SEN.rate, pct: isFinite(p)&&p>=0 ? p : SC.SEN.pct};
+    }
+    renderSen(); updatePreview(); render(); saveSettings();
+  }
+  $("senRole").addEventListener("change", onSen);
+  ["senFrom","senRate","senPct"].forEach(id=>$(id).addEventListener("change", onSen));
 
   function applySettings(s){
     if(!s) return;
@@ -2332,10 +2373,12 @@ window.LOOK = (function(){
     if(typeof s.mfmt==="string") settings.mfmt = s.mfmt;
     if(s.notifs && typeof s.notifs==="object") settings.notifs = Object.assign({}, s.notifs);
     if(typeof s.pauseUntil==="string") settings.pauseUntil = s.pauseUntil;
+    if(s.sen && typeof s.sen==="object" && /^\d{4}-\d{2}-\d{2}$/.test(s.sen.from||"")) settings.sen = {from:s.sen.from, rate: okNum(s.sen.rate) ? +s.sen.rate : SC.SEN.rate, pct: okNum(s.sen.pct) ? +s.sen.pct : SC.SEN.pct};
+    else if("sen" in s) delete settings.sen;
     if(s.pt && typeof s.pt==="object") settings.pt = Object.assign({}, s.pt);
     if(typeof s.mascot==="string"){ settings.mascot = s.mascot; try{ localStorage.setItem("salary:masc", s.mascot); }catch(e){} }
     try{ renderWorkExtra(); }catch(e){}
-    $("rate").value=settings.rate; $("pct").value=settings.pct; $("minPts").value=settings.minPts; $("maxPts").value=settings.maxPts; renderTypeSettings(); renderQuick();
+    $("rate").value=settings.rate; $("pct").value=settings.pct; $("minPts").value=settings.minPts; $("maxPts").value=settings.maxPts; renderTypeSettings(); renderQuick(); renderSen();
   }
 
   function loadLocal(){
@@ -2709,7 +2752,7 @@ window.LOOK = (function(){
     out.textContent="";
     const line=(t,b)=>{ const p=el(b?"b":"span","",t); out.appendChild(p); };
     if(!g){ line("По отмеченным сменам за "+MONTHS[view.m]+" выходит "+fmt(tot)+". Впишите желаемую сумму — посчитаю, сколько доп. смен нужно."); return; }
-    const gap=g-tot, per=netv(pay("x")*(1+(inBonus("x") ? settings.pct/100 : 0))), free=freeDays(view.y,view.m);
+    const gap=g-tot, per=(xe=>netv(xe.px*(1+xe.pct/100)))(xEarn(view.y,view.m)), free=freeDays(view.y,view.m);
     if(gap<=0){ line("Цель достигается 🎉", true); line("По отмеченным сменам выйдет "+fmt(tot)+" — на "+fmt(-gap)+" больше цели."); return; }
     const n=Math.ceil(gap/per);
     line(Math.round(tot/g*100)+"% · не хватает "+fmt(gap), true);
@@ -3523,15 +3566,20 @@ window.LOOK = (function(){
     // Премия месяца — за 21-е прошлого … 20-е этого. После 20-го период закрыт: средний её уже не изменит,
     // а премия за новые доп. смены уйдёт в следующий месяц. Пока средний не трогали — настоящий процент, без округления
     const closed = now.getDate()>20, real = closed || !wiTouched;
-    const px=pay("x"), base2=c.base+wiX*px, bb2=c.bonusBase+(inBonus("x") && !closed ? wiX*px : 0), pc=real ? c.bonusPct : pctFor(wiA), tot2=base2+bb2*pc/100;
+    const xe=xEarn(y,m), px=xe.px, base2=c.base+wiX*px, senOnly=!c.bonusDays && c.senDays>0;
+    // старший механик: средний балл ни на что не влияет, премия — процент от оплаты доп. смен
+    $("wiAm").closest(".wi-row").hidden = senOnly;
+    const bb2=c.bonusBase+(inBonus("x") && !closed && !xe.sen ? wiX*px : 0), pc=real ? c.bonusPct : pctFor(wiA);
+    const tot2=base2+bb2*(senOnly ? 0 : pc)/100+c.senBonus+(xe.sen && !closed ? wiX*px*xe.pct/100 : 0);
     const a=netv(c.total), b=netv(tot2), d=b-a, out=$("wiOut"); out.textContent="";
     const same = !wiX && Math.abs(d)<1;
     out.append(el("span","", same ? Cap1(MONTHS[m])+" по отметкам" : Cap1(MONTHS[m])+" сейчас: "+fmt(a)+" → будет"), el("b","", fmt(b)));
     if(same) out.appendChild(el("span","", "Нажимайте + и −: сколько добавят доп. смены и другой средний балл."));
     if(Math.abs(d)>=1) out.appendChild(el("span", d>0 ? "up" : "dn", (d>0 ? "+" : "−")+fmt(Math.abs(d))+(d>0 ? " к месяцу" : " от месяца")));
     const aShow = real && c.avgP!=null ? c.avgP : wiA;
-    out.appendChild(el("span","", "Норма "+(aShow>=settings.minPts ? "+" : "")+overTxt(aShow)+" · премия "+pctTxt(pc)+(pc>=settings.pct ? " — полная" : pc===0 ? " — ниже первой ступени, премии нет" : "")+(wiX ? " · доп. смена ≈ "+fmt(netv(px*(1+(inBonus("x") && !closed ? pc/100 : 0)))) : "")));
-    if(closed) out.appendChild(el("span","", "Период премии за "+MONTHS[m]+" закрылся 20-го: средний её уже не изменит, а премия за доп. смены после 20-го придёт в следующем месяце."));
+    if(senOnly) out.appendChild(el("span","", "Старший механик: премия "+pctTxt(xe.pct)+" от оплаты смен"+(wiX ? " · доп. смена ≈ "+fmt(netv(px*(1+(!closed ? xe.pct/100 : 0)))) : "")));
+    else out.appendChild(el("span","", "Норма "+(aShow>=settings.minPts ? "+" : "")+overTxt(aShow)+" · премия "+pctTxt(pc)+(pc>=settings.pct ? " — полная" : pc===0 ? " — ниже первой ступени, премии нет" : "")+(wiX ? " · доп. смена ≈ "+fmt(netv(px*(1+(inBonus("x") && !closed ? pc/100 : 0)))) : "")));
+    if(closed) out.appendChild(el("span","", senOnly ? "Период премии за "+MONTHS[m]+" закрылся 20-го: премия за доп. смены после 20-го придёт в следующем месяце." : "Период премии за "+MONTHS[m]+" закрылся 20-го: средний её уже не изменит, а премия за доп. смены после 20-го придёт в следующем месяце."));
     const free=freeDays(y,m); if(wiX>free) out.appendChild(el("span","dn", "Свободных дней в "+MONTHS_PREP[m]+" осталось "+free));
   }
   const wiSet = (dx, da) => { if(da) wiTouched=true; wiX=Math.max(0, Math.min(20, wiX+dx)); wiA=Math.max(0, Math.min(60, (wiA==null?settings.maxPts:wiA)+da)); renderWI(); };
