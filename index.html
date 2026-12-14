@@ -2019,7 +2019,7 @@ window.LOOK = (function(){
       row("Премия старшего "+pctTxt(c.senPct)+": "+(c.bonusDays ? "" : per0+", ")+shifts(c.senDays)+" × "+fmt(c.senBase/c.senDays)+" × "+pctTxt(c.senPct), fmt(c.senBonus));
     }
     if(c.bonusDays || !c.senDays){ if(c.avgP!=null) row("Средний балл за период: "+(Math.round(c.avgP*10)/10).toString().replace(".",",")+" (полная премия от "+settings.maxPts+")", "");
-    else row("Баллов за период пока нет — премия посчитана как при норме, "+pctTxt(settings.pct), ""); }
+    else row("Баллов за период пока нет, премия посчитана по "+settings.pct+"%", ""); }
     if(c.bonusMax-c.bonus>0.5) row("Недобрано до максимума", "−"+fmt(c.bonusMax-c.bonus));
     row("Итого", fmt(c.total), "sum");
     // Баллы — за текущий период премии: с 21-го числа он уже следующий (21 окт – 20 ноя), а деньги — за календарный месяц
