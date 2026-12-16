@@ -4384,6 +4384,9 @@ window.LOOK = (function(){
     $("dConfirm").hidden=true;
     if(dMode==="month"){ $("clearYes").onclick(); $("dMsg").textContent=Cap1(MONTHS[view.m])+" очищен."; dMode=null; return; }
     if(dMode!=="all") return; dMode=null;
+    // отменить ещё не записанные сохранения — иначе они вернут удалённое обратно
+    for(const t in xTimers){ clearTimeout(xTimers[t]); delete xTimers[t]; } for(const t in xJobs) delete xJobs[t];
+    for(const k in timers) clearTimeout(timers[k]); for(const k in pending) pending[k]=false;
     months={}; pts={}; totals={}; dayx={}; pays={}; catalog=[];
     try{ const rm=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(/^salary:(\d{4}-\d{2}$|d:|p:|cat:list)/.test(k)) rm.push(k); } rm.forEach(k=>localStorage.removeItem(k)); }catch(e){}
     if(cloud){ try{ const ks=(await ckeys()).filter(k=>/^(m_|d_|p_)|^cat_list$/.test(k)); for(const k of ks) await cremove(k); }catch(e){} }
