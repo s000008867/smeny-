@@ -457,6 +457,7 @@ function parsePoints(text, today) {
     const day = { y, m: +m[2] - 1, d: +m[1] };
     if (day.m < 0 || day.m > 11 || day.d < 1 || day.d > 31) return { error: "date" };
     if (!m[3] && ordOf(day) > ordOf(today)) day.y--; // «28.12» в январе — прошлый год
+    if (day.d > new Date(Date.UTC(day.y, day.m + 1, 0)).getUTCDate()) return { error: "date" }; // «31.04», «29.02» не в високосный
     return { day, p: +m[4] };
   }
   return null;
