@@ -411,6 +411,12 @@ summary{cursor:pointer;font-weight:600}
 .photo .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .ph-thumb{width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .ph-thumb[src=""],.ph-thumb:not([src]){display:none}
+.ph-zwrap{overflow:auto;max-height:62vh;border-radius:10px;border:1px solid var(--line);background:#fff;-webkit-overflow-scrolling:touch}
+.ph-zin{position:relative;width:300%}
+.ph-zin img{display:block;width:100%;height:auto}
+.ph-band{position:absolute;left:0;right:0;background:rgba(91,156,255,.22);border-top:2px solid #5b9cff;border-bottom:2px solid #5b9cff;pointer-events:none}
+.ph-band.me{background:rgba(255,179,64,.25);border-color:#ffb340}
+#phWho:empty{display:none}
 #phGrid .day{font-size:14px}
 #phGrid .day.ph-chg{outline:2px dashed var(--fg);outline-offset:-4px}
 .ph-mode{display:flex;flex-direction:column;gap:8px;font-size:14px}
@@ -1346,10 +1352,17 @@ window.LOOK = (function(){
     <div id="phPanel" class="photo-panel" hidden>
       <label for="phName" class="note-lbl">Ваша фамилия, как в графике<input id="phName" maxlength="60" autocomplete="family-name" placeholder="Например: Жиляков"></label>
       <img id="phImg" class="ph-thumb" alt="Выбранное фото графика">
+      <button class="link-btn" id="phPick" hidden>🔍 Выделить свою строку на фото — так точнее</button>
+      <div id="phZoom" class="ph-zoom" hidden>
+        <p class="hint" id="phZMsg" aria-live="polite"></p>
+        <div class="ph-zwrap" id="phZWrap"><div class="ph-zin" id="phZIn"><img id="phZImg" alt="График крупно"><i class="ph-band" id="phBandH" hidden></i><i class="ph-band me" id="phBandR" hidden></i></div></div>
+        <div class="row"><button class="save-btn" id="phZOk" disabled>Распознать выделенное</button><button class="link-btn" id="phZReset">Заново</button><button class="link-btn" id="phZNo">Отмена</button></div>
+      </div>
       <p class="hint" id="phMsg" aria-live="polite"></p>
       <div class="row" id="phStart"><button class="save-btn" id="phGo">Распознать</button><button class="link-btn" id="phOther">Другое фото</button><button class="link-btn" id="phCancel">Отмена</button></div>
       <div id="phResult" hidden>
         <b id="phTitle"></b>
+        <p class="hint" id="phWho"></p>
         <div class="dow" style="margin-top:8px"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
         <div class="grid" id="phGrid" style="margin-top:6px"></div>
         <p class="hint" id="phSum"></p>
@@ -3113,14 +3126,48 @@ window.LOOK = (function(){
   }
   let phData = null, phPlan = null;   // phData: {y, m, cells:{d:{v,t}}, fio, shifts}
   const phMsg = (t, busy) => { const e=$("phMsg"); e.textContent=t||""; e.classList.toggle("ph-busy", !!busy); };
-  function phReset(){ phData=null; phPlan=null; $("phResult").hidden=true; $("phStart").hidden=false; phMsg(""); }
+  function phReset(){ phData=null; phPlan=null; $("phResult").hidden=true; $("phStart").hidden=false; phMsg(""); phZClose(); }
+  // Выделение строки: нажать на строку с датами, потом на свою — нейросети уйдут только эти полосы, крупно
+  let phSel={h:null, r:null};
+  const phNat = ()=>{ const i=$("phZImg"); return {w:i.naturalWidth||1, h:i.naturalHeight||1}; };
+  const phHalf = kind => Math.max(kind==="h" ? 0.03 : 0.025, (kind==="h" ? 40 : 30)/phNat().h);
+  function phBands(){
+    for(const [kind, id] of [["h","phBandH"],["r","phBandR"]]){ const v=phSel[kind], b=$(id), hf=phHalf(kind);
+      b.hidden = v==null; if(v!=null){ const t=Math.max(0, v-hf); b.style.top=(t*100)+"%"; b.style.height=((Math.min(1, v+hf)-t)*100)+"%"; } }
+    $("phZMsg").textContent = phSel.h==null ? "Шаг 1 из 2: нажмите на строку с датами (вверху таблицы). Картинку можно листать пальцем."
+      : phSel.r==null ? "Шаг 2 из 2: нажмите на свою строку — где ваша фамилия." : "Готово: синим — даты, жёлтым — ваша строка. Если промахнулись — «Заново».";
+    $("phZOk").disabled = phSel.h==null || phSel.r==null;
+  }
+  function phZOpen(){
+    const full=$("phImg").dataset.full || $("phImg").dataset.url; if(!full) return;
+    phSel={h:null, r:null}; $("phZImg").src=full; $("phZoom").hidden=false; $("phPick").hidden=true; $("phStart").hidden=true; $("phResult").hidden=true; phMsg(""); phBands();
+    setTimeout(()=>$("phZoom").scrollIntoView({block:"start", behavior:"smooth"}), 50);
+  }
+  function phZClose(){ $("phZoom").hidden=true; $("phPick").hidden=!($("phImg").dataset.full); }
+  $("phPick").onclick = phZOpen;
+  $("phZIn").onclick = e=>{ const r=$("phZIn").getBoundingClientRect(), fy=Math.min(1, Math.max(0, (e.clientY-r.top)/r.height));
+    if(phSel.h==null) phSel.h=fy; else phSel.r=fy; phBands(); try{ sfx.click(); }catch(x){} };
+  $("phZReset").onclick = ()=>{ phSel={h:null, r:null}; phBands(); };
+  $("phZNo").onclick = ()=>{ phZClose(); $("phStart").hidden=false; };
+  $("phZOk").onclick = ()=>{
+    const img=$("phZImg"), {w, h}=phNat(), band=kind=>{ const hf=phHalf(kind), v=phSel[kind]; return [Math.max(0, Math.floor((v-hf)*h)), Math.min(h, Math.ceil((v+hf)*h))]; };
+    let parts=[band("h"), band("r")].sort((a,b)=>a[0]-b[0]);
+    if(parts[1][0] <= parts[0][1]) parts=[[parts[0][0], Math.max(parts[0][1], parts[1][1])]];   // полосы рядом — одна общая
+    const k=Math.min(2, 2000/w), gap=parts.length>1 ? 6 : 0, ch=parts.reduce((s,p)=>s+(p[1]-p[0])*k, 0)+gap;
+    const c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(ch);
+    const g=c.getContext("2d"); g.fillStyle="#999"; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality="high";
+    let y0=0; for(const p of parts){ const ph=(p[1]-p[0])*k; g.drawImage(img, 0, p[0], w, p[1]-p[0], 0, y0, c.width, ph); y0+=ph+gap; }
+    const data=c.toDataURL("image/jpeg", 0.92);
+    $("phImg").src=data; $("phImg").dataset.url=data; $("phImg").dataset.crop="1";
+    phZClose(); $("phStart").hidden=false; phRun();
+  };
   function phOpen(){
     if(!$("phName").value) $("phName").value = settings.fio || (miniApp && tg.initDataUnsafe && tg.initDataUnsafe.user && /[а-яё]/i.test(tg.initDataUnsafe.user.last_name||"") ? tg.initDataUnsafe.user.last_name : "");
     $("phFile").click();
   }
   $("phBtn").onclick = phOpen;
   $("phOther").onclick = ()=>$("phFile").click();
-  $("phCancel").onclick = $("phClose").onclick = ()=>{ phReset(); $("phPanel").hidden=true; $("phHint").hidden=false; $("phImg").removeAttribute("src"); $("phImg").dataset.url=""; };
+  $("phCancel").onclick = $("phClose").onclick = ()=>{ phReset(); $("phPanel").hidden=true; $("phHint").hidden=false; $("phImg").removeAttribute("src"); $("phImg").dataset.url=""; $("phImg").dataset.full=""; $("phImg").dataset.crop=""; phZClose(); };
   // Фото уменьшаем до 2000 px по длинной стороне — так быстрее и нейросеть читает не хуже
   function prepImage(file){
     return new Promise((res, rej)=>{
@@ -3138,7 +3185,7 @@ window.LOOK = (function(){
   $("phFile").addEventListener("change", async e=>{
     const f = e.target.files && e.target.files[0]; e.target.value=""; if(!f) return;
     $("phPanel").hidden=false; $("phHint").hidden=true; phReset();
-    try{ const data = await prepImage(f); $("phImg").src = data; $("phImg").dataset.url = data; }
+    try{ const data = await prepImage(f); $("phImg").src = data; $("phImg").dataset.url = data; $("phImg").dataset.full = data; $("phImg").dataset.crop = ""; $("phPick").hidden = false; }
     catch(err){ phMsg("Не получилось открыть картинку. Выберите скриншот или фото в формате JPG или PNG."); return; }
     if($("phName").value.trim().length>=2) phRun(); else { phMsg("Напишите фамилию, как она указана в графике, и нажмите «Распознать»."); $("phName").focus(); }
   });
@@ -3154,7 +3201,7 @@ window.LOOK = (function(){
     let j=null;
     try{
       const r = await fetch(API_URL.replace(/\/$/,"")+"/schedule", {method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({initData: miniApp ? tg.initData : "", image, name, hint: MONTHS[view.m]+" "+view.y})});
+        body: JSON.stringify({initData: miniApp ? tg.initData : "", image, name, hint: MONTHS[view.m]+" "+view.y, crop: $("phImg").dataset.crop==="1"})});
       j = await r.json().catch(()=>null);
     }catch(e){ j=null; }
     $("phStart").hidden=false;
@@ -3178,6 +3225,7 @@ window.LOOK = (function(){
     const {y, m, cells} = phData, k=key(y,m), cur=months[k]||{}, all=phModeAll(), dim=new Date(y,m+1,0).getDate();
     $("phResult").hidden=false; $("phStart").hidden=true;
     $("phTitle").textContent = MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)+" "+y+" · "+phData.fio;
+    $("phWho").textContent = "Это вы? Если имя или отчество не ваши — нейросеть не разглядела строку: "+($("phImg").dataset.crop==="1" ? "выделите строку точнее или сделайте скриншот крупнее." : "нажмите «🔍 Выделить свою строку на фото» или сделайте скриншот крупнее.");
     const grid=$("phGrid"); grid.textContent="";
     const first=firstCol(y,m);
     for(let i=0;i<first;i++){ const p=el("div","day pad"); grid.appendChild(p); }
@@ -3201,7 +3249,7 @@ window.LOOK = (function(){
     const parts=[];
     if(cnt.w) parts.push(shifts(cnt.w)); if(cnt.x) parts.push(cnt.x+" доп."); if(cnt.o) parts.push(plural(cnt.o,"выходной","выходных","выходных")); if(cnt.s) parts.push(cnt.s+" больн."); if(cnt.a) parts.push(cnt.a+" прогул."); if(cnt.l) parts.push(cnt.l+" опозд.");
     let txt = "Распознано: "+(parts.join(", ")||"ничего")+".";
-    if(phData.shifts!=null) txt += (phData.shifts===cnt.w+cnt.x+(cnt.l||0) ? " Совпадает со столбцом «Смены» в графике ("+phData.shifts+") ✓" : " ⚠ В графике в столбце «Смены» указано "+phData.shifts+" — проверьте дни.");
+    if(phData.shifts!=null) txt += (phData.shifts===cnt.w+cnt.x+(cnt.l||0) ? " Совпадает со столбцом «Смены» в графике ("+phData.shifts+") ✓" : " ⚠ Не сходится: в столбце «Смены» в графике "+phData.shifts+", а прочитано "+(cnt.w+cnt.x+(cnt.l||0))+" — похоже, строка прочитана неточно. "+($("phImg").dataset.crop==="1" ? "Выделите строку точнее или сделайте скриншот крупнее." : "Выделите свою строку на фото (🔍) или сделайте скриншот крупнее."));
     if(vac) txt += " Отпуск ("+dayz(vac)+") отмечен как выходные.";
     if(unread) txt += " Не прочитано дней: "+unread+" — отметьте их сами.";
     txt += " Нажмите на день, чтобы исправить. Изменятся дни с пунктирной рамкой: "+chg+".";

@@ -681,8 +681,10 @@ async function handleCallback(env, cq) {
 
 // ---------- график с фото: распознавание нейросетью Cloudflare (привязка AI) ----------
 const VISION_MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/meta/llama-3.2-11b-vision-instruct"];
-function schedulePrompt(name, hint) {
+function schedulePrompt(name, hint, crop) {
   return "На изображении таблица графика работы (скриншот или фото Google Таблицы). " +
+    (crop ? "Изображение склеено из полос одной таблицы: верхняя — заголовок с датами и днями недели, ниже (после серой линии) — несколько строк сотрудников. " +
+      "Столбцы полос совпадают по горизонтали: значение для даты стоит строго под ней в том же столбце. " : "") +
     "В строке заголовка — даты вида ДД.ММ и дни недели, каждый столбец — один день месяца. " +
     "Слева — ФИО сотрудников, рядом могут быть столбцы «Смены» и «Часы». " +
     "Найди строку сотрудника, у которого в ФИО есть «" + name + "» (возможна опечатка в одной-двух буквах). " +
@@ -699,8 +701,8 @@ function pickJson(text) {
   if (a < 0 || b <= a) return null;
   try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
 }
-async function readSchedule(env, image, name, hint) {
-  const prompt = schedulePrompt(name, hint), errors = [];
+async function readSchedule(env, image, name, hint, crop) {
+  const prompt = schedulePrompt(name, hint, crop), errors = [];
   for (const model of VISION_MODELS) {
     try {
       let r;
@@ -921,7 +923,7 @@ export default {
       if (used >= (user && user.id ? 25 : ANON_AI_PER_DAY)) return json({ ok: false, error: "limit" }, 429);
       await env.DB.put(limKey, String(used + 1), { expirationTtl: 2 * 86400 });
       try {
-        const r = await readSchedule(env, image, name, String(body.hint || "").slice(0, 40));
+        const r = await readSchedule(env, image, name, String(body.hint || "").slice(0, 40), body.crop === true);
         return json({ ok: true, result: r });
       } catch (e) { return json({ ok: false, error: "ai_failed", detail: String(e.message || e).slice(0, 500) }, 502); }
     }
