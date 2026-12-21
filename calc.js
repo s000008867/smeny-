@@ -28,7 +28,8 @@
     const s = Object.assign({}, DEF, settings || {});
     s.rate = +s.rate; s.pct = +s.pct; s.minPts = +s.minPts; s.maxPts = +s.maxPts;
     s.types = Object.assign({}, TYPES0, s.types || {});
-    // Старший механик с даты from: своя оплата за смену и премия от смен (без баллов).
+    // Старший механик: своя оплата за смену и премия от смен (без баллов) — за все отмеченные смены.
+    // Дата from приходит из бота, но на расчёт не влияет (владелец убрал «до повышения», дек 2026).
     // Условия выдаёт бот после входа через Telegram — в коде их нет (NDA); без них должность не действует.
     const sn = s.sen, num = v => v != null && v !== "" && isFinite(+v);
     s.sen = sn && typeof sn === "object" && /^\d{4}-\d{2}-\d{2}$/.test(sn.from || "") && num(sn.rate) && num(sn.pct)
@@ -37,7 +38,7 @@
     return s;
   }
   const dstr = (y, m, d) => key(y, m) + "-" + String(d).padStart(2, "0");
-  const senOn = (st, y, m, d) => !!(st.sen && dstr(y, m, +d) >= st.sen.from);
+  const senOn = st => !!st.sen;
   // Оплата дня с учётом должности в этот день
   const payOn = (st, t, y, m, d) => pay(senOn(st, y, m, d) ? st.senSt : st, t);
   const pay = (st, t) => t === "w" ? st.rate : t === "o" ? 0 :

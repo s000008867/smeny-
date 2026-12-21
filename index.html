@@ -3915,8 +3915,6 @@ window.LOOK = (function(){
   document.addEventListener("visibilitychange", ()=>{ if(document.hidden && !$("srScreen").hidden) srClose(); });
   function srShow(){
     srView = {y:now.getFullYear(), m:now.getMonth()};
-    // до повышения — сразу первый месяц в новой должности
-    const sn=stOpts().sen; if(sn && sn.from > iso(new Date(now.getFullYear(), now.getMonth(), now.getDate()))){ const [fy,fm]=sn.from.split("-").map(Number); srView={y:fy, m:fm-1}; }
     const S=$("srScreen"); S.hidden=false; S.scrollTop=0; document.body.classList.add("pt-on");
     try{ if(tg && tg.BackButton){ tg.BackButton.onClick(srClose); tg.BackButton.show(); } }catch(e){}
     renderSr(); try{ sfx.click(); }catch(e){}
@@ -3931,7 +3929,7 @@ window.LOOK = (function(){
     const {y,m}=srView, st=stOpts(), sen=st.sen, isCur = y===now.getFullYear() && m===now.getMonth();
     S.textContent="";
     const top=el("div","pt-top"), back=el("button","pt-back","‹ Смены"); back.type="button"; back.onclick=srClose;
-    const ttl=el("div","pt-ttl"); ttl.append(el("b","","Старший механик"), el("small","", sen ? "с "+dShort((([yy,mm,dd])=>({y:yy,m:mm-1,d:dd}))(sen.from.split("-").map(Number)))+" "+sen.from.slice(0,4) : "должность не указана"));
+    const ttl=el("div","pt-ttl"); ttl.append(el("b","","Старший механик"), el("small","", sen ? fmtFull(sen.rate)+" за смену + "+pctTxt(sen.pct) : "должность не указана"));
     top.append(back, ttl, el("span")); S.appendChild(top);
     if(!sen && senNeed){
       const cc=el("div","pt-card"); cc.appendChild(el("span","pt-lbl","Вход в раздел"));
@@ -3960,8 +3958,6 @@ window.LOOK = (function(){
     if(sen){
       const mh=el("div","pt-mh"), nav=el("div","pt-nav"), pv=el("button","","‹"), nx=el("button","","›");
       pv.setAttribute("aria-label","Прошлый месяц"); nx.setAttribute("aria-label","Следующий месяц");
-      // месяцы до повышения листаются (календарь виден), но сумм механика в них нет — они на главном экране
-      const [fy0,fm0]=sen.from.split("-").map(Number), before = y*12+m < fy0*12+fm0-1;
       pv.onclick=()=>{ srView = m===0 ? {y:y-1,m:11} : {y, m:m-1}; renderSr(); };
       nx.onclick=()=>{ srView = m===11 ? {y:y+1,m:0} : {y, m:m+1}; renderSr(); };
       nav.append(pv, nx); mh.append(el("h2","", MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)+" "+y), nav); S.appendChild(mh);
@@ -3972,7 +3968,7 @@ window.LOOK = (function(){
       const hero=el("div","pt-hero"), hr=el("div","pt-row");
       hr.append(el("span","pt-hl","Заработано за месяц"+(net ? " на руки" : "")), el("span","pt-hb", shifts(sCnt)));
       // только заработок старшего: ставка за его смены + премия старшего; всё, что до повышения, сюда не идёт
-      hero.append(hr, el("div","pt-hs num", fmtFull(netv(sBase+c.senBonus))), el("span","pt-hl", before ? "до повышения — заработок механика на главном экране" : "оклад "+fmtFull(netv(sBase))+" + премия "+fmtFull(netv(c.senBonus))));
+      hero.append(hr, el("div","pt-hs num", fmtFull(netv(sBase+c.senBonus))), el("span","pt-hl", "оклад "+fmtFull(netv(sBase))+" + премия "+fmtFull(netv(c.senBonus))));
       S.appendChild(hero);
       // Сегодня
       if(isCur && senDay(y,m,now.getDate())){
@@ -3990,10 +3986,9 @@ window.LOOK = (function(){
       for(let i=0;i<first;i++) g.appendChild(el("span","pt-d pad"));
       for(let d=1; d<=dim; d++){
         const t=SC.tpOn(days[d], y, m, d), paid = t && t!=="o" ? SC.payOn(st, t, y, m, d) : 0, sd=senDay(y,m,d);
-        const a = paid && sd ? paid*(1+(inBonus(t) ? sen.pct/100 : 0)) : 0;   // до повышения — без сумм
-        const mech = !sd && t && t!=="o";   // смена до повышения: видна, но без суммы
-        const b=el("button","pt-d"+(a || mech ? " has" : "")+(isCur && d===now.getDate() ? " today" : "")); b.type="button";
-        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a))))); else if(t && !mech) b.appendChild(el("i","", T[t].name.slice(0,3).toLowerCase()));
+        const a = paid && sd ? paid*(1+(inBonus(t) ? sen.pct/100 : 0)) : 0;
+        const b=el("button","pt-d"+(a ? " has" : "")+(isCur && d===now.getDate() ? " today" : "")); b.type="button";
+        b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a))))); else if(t) b.appendChild(el("i","", T[t].name.slice(0,3).toLowerCase()));
         b.setAttribute("aria-label", d+" "+GEN[m]+(t ? ", "+T[t].name.toLowerCase() : "")+(a ? ", "+Math.round(netv(a))+" рублей" : ""));
         // Нажатие: пусто → смена → выходной → пусто
         b.onclick=()=>{ const k=key(y,m), dd=Object.assign({}, months[k]||{}), cur=dd[d];

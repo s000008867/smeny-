@@ -294,11 +294,13 @@ function newYear(points = {}) {
 }
 const LATER = { y: 2027, m: 3, d: 1, hm: 600 };
 
-test("старший механик: до даты — как раньше, с даты — своя ставка и 25% от смен", () => {
-  // декабрь 2026 — ещё механик: 16 смен × 5800, премия по баллам за 21 ноя – 20 дек
+test("старший механик: все отмеченные смены — своя ставка и 25% от смен, дата повышения не важна", () => {
+  // декабрь 2026 — раньше даты из бота, но тоже по ставке старшего (владелец убрал «до повышения», дек 2026)
   const dec = S.calc(newYear(), 2026, 11, LATER);
-  assert.equal(dec.base, 16 * 5800);
-  assert.equal(dec.senDays, 0);
+  assert.equal(dec.base, 16 * 7000);
+  assert.equal(dec.bonusDays, 0);
+  assert.equal(dec.senDays, 10);                  // 21 ноя – 20 дек: 1,3,…,19 дек
+  near(dec.bonus, 10 * 7000 * 0.25);
   // февраль 2027 — целиком старший: 14 смен × 7000, премия 25% за 21 янв – 20 фев (6 + 10 смен)
   const feb = S.calc(newYear(), 2027, 1, LATER);
   assert.equal(feb.base, 14 * 7000);
@@ -310,23 +312,16 @@ test("старший механик: до даты — как раньше, с �
   near(feb.total, 14 * 7000 + 16 * 7000 * 0.25);
 });
 
-test("старший механик: переходный период 21 дек – 20 янв — декабрь по баллам, январь % старшего", () => {
-  // 21–31 дек: 6 смен механика (21,23,…,31), по 24 балла → 27%; 1–20 янв: 10 смен старшего
-  const P = { dec: {} }; for (let d = 21; d <= 31; d += 2) P.dec[d] = 24;
-  P.jan = { 1: 5 };                               // баллы в январе ни на что не влияют
+test("старший механик: баллы ни на что не влияют, весь период 21 дек – 20 янв — % старшего", () => {
+  const P = { dec: {} }; for (let d = 21; d <= 31; d += 2) P.dec[d] = 18;
+  P.jan = { 1: 5 };
   const jan = S.calc(newYear(P), 2027, 0, LATER);
   assert.equal(jan.base, 16 * 7000);
-  assert.equal(jan.bonusDays, 6);
-  assert.equal(jan.senDays, 10);
-  assert.equal(jan.avgP, 24);
-  assert.equal(jan.bonusPct, 27);
-  near(jan.bonus, 6 * 5800 * 0.27 + 10 * 7000 * 0.25);
-  // по 18 баллов в декабре — премии за декабрьские смены нет, январские всё равно % старшего
-  const P2 = { dec: {} }; for (let d = 21; d <= 31; d += 2) P2.dec[d] = 18;
-  const jan2 = S.calc(newYear(P2), 2027, 0, LATER);
-  assert.equal(jan2.bonusPct, 0);
-  near(jan2.bonus, 10 * 7000 * 0.25);
-  near(jan2.bonusMax, 6 * 5800 * 0.27 + 10 * 7000 * 0.25);
+  assert.equal(jan.bonusDays, 0);
+  assert.equal(jan.senDays, 16);                  // 6 в декабре + 10 в январе
+  assert.equal(jan.bonusPct, 25);
+  near(jan.bonus, 16 * 7000 * 0.25);
+  near(jan.bonusMax, jan.bonus);
 });
 
 test("старший механик: опоздание оплачивается, но не идёт в премию; без даты — обычный механик", () => {
@@ -343,8 +338,8 @@ test("старший механик: опоздание оплачивается
   }
 });
 
-test("старший механик: аванс за 1–15 число по новой ставке", () => {
+test("старший механик: аванс за 1–15 число по ставке старшего", () => {
   const D = newYear(); D.settings = Object.assign({}, SEN_ST, { payout: { pv: 2, mode: "half" } });
   assert.equal(S.advance(D, 2027, 1), 8 * 7000);
-  assert.equal(S.advance(D, 2026, 11), 8 * 5800);
+  assert.equal(S.advance(D, 2026, 11), 8 * 7000);
 });
