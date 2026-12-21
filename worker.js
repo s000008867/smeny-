@@ -688,18 +688,28 @@ function schedulePrompt(name, hint, crop) {
     "В строке заголовка — даты вида ДД.ММ и дни недели, каждый столбец — один день месяца. " +
     "Слева — ФИО сотрудников, рядом могут быть столбцы «Смены» и «Часы». " +
     "Найди строку сотрудника, у которого в ФИО есть «" + name + "» (возможна опечатка в одной-двух буквах). " +
-    "Прочитай слева направо значение ячейки этой строки под КАЖДОЙ датой: число часов (например 12, 9, 11), буквы (В, От, Б, П, Д) или пусто. " +
-    "Следи, чтобы значение было именно под своей датой и именно в этой строке, не путай с соседними строками. " +
+    "Действуй по шагам. 1) Выпиши подряд слева направо все даты из строки заголовка (ДД.ММ), ни одной не пропуская. " +
+    "2) Проведи взглядом по найденной строке слева направо и выпиши значение каждой ячейки под датами по порядку, ячейка за ячейкой: " +
+    "число часов (например 12, 9, 11), буквы (В, От, Б, П, Д) или \"\" для пустой ячейки. Пустую ячейку не пропускай — пиши \"\". " +
+    "Значений должно быть ровно столько же, сколько дат, и в том же порядке. Не бери значения из соседних строк, не угадывай по закономерности — читай каждую ячейку. " +
+    "3) ФИО перепиши буква в букву, как в таблице; если имя или отчество не разобрать — напиши только фамилию, ничего не придумывай. " +
     (hint ? "Если год или месяц не видны, считай, что это " + hint + ". " : "") +
     "Ответь ТОЛЬКО JSON без пояснений: " +
-    "{\"fio\":\"ФИО как написано\",\"month\":номер месяца,\"year\":год или null,\"shifts\":число из столбца «Смены» в этой строке или null," +
-    "\"cells\":[{\"d\":число дня,\"v\":\"значение ячейки\"}]}. Если такого сотрудника нет, верни {\"fio\":null}.";
+    "{\"fio\":\"ФИО как в таблице\",\"month\":номер месяца,\"year\":год или null,\"shifts\":число из столбца «Смены» в этой строке или null," +
+    "\"dates\":[\"01.12\",\"02.12\",...],\"values\":[\"12\",\"В\",...]}. Если такого сотрудника нет, верни {\"fio\":null}.";
 }
 function pickJson(text) {
   if (text && typeof text === "object") return text;
   const t = String(text || ""); const a = t.indexOf("{"), b = t.lastIndexOf("}");
   if (a < 0 || b <= a) return null;
   try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+}
+// Ответ по шагам: даты и значения — два списка по порядку; превращаем в cells [{d, v}]
+function toCells(j) {
+  if (!j || typeof j !== "object" || Array.isArray(j.cells) || !Array.isArray(j.values)) return j;
+  const dates = Array.isArray(j.dates) ? j.dates : [], cells = [];
+  j.values.forEach((v, i) => { const d = parseInt(String(dates[i] == null ? "" : dates[i]), 10) || i + 1; if (d >= 1 && d <= 31) cells.push({ d, v: v == null ? "" : String(v) }); });
+  const out = Object.assign({}, j, { cells }); delete out.values; delete out.dates; return out;
 }
 async function readSchedule(env, image, name, hint, crop) {
   const prompt = schedulePrompt(name, hint, crop), errors = [];
@@ -713,7 +723,7 @@ async function readSchedule(env, image, name, hint, crop) {
         r = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], image, max_tokens: 2500, temperature: 0 });
       }
       const out = r && (r.response !== undefined ? r.response : r.result && r.result.response);
-      const j = pickJson(out);
+      const j = toCells(pickJson(out));
       if (j) { j.model = model; return j; }
       errors.push(model + ": не JSON");
     } catch (e) { errors.push(model + ": " + (e && e.message || e)); }

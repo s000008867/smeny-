@@ -3130,7 +3130,7 @@ window.LOOK = (function(){
   // Выделение строки: нажать на строку с датами, потом на свою — нейросети уйдут только эти полосы, крупно
   let phSel={h:null, r:null};
   const phNat = ()=>{ const i=$("phZImg"); return {w:i.naturalWidth||1, h:i.naturalHeight||1}; };
-  const phHalf = kind => Math.max(kind==="h" ? 0.03 : 0.025, (kind==="h" ? 40 : 30)/phNat().h);
+  const phHalf = kind => Math.max(kind==="h" ? 0.03 : 0.02, (kind==="h" ? 40 : 26)/phNat().h);
   function phBands(){
     for(const [kind, id] of [["h","phBandH"],["r","phBandR"]]){ const v=phSel[kind], b=$(id), hf=phHalf(kind);
       b.hidden = v==null; if(v!=null){ const t=Math.max(0, v-hf); b.style.top=(t*100)+"%"; b.style.height=((Math.min(1, v+hf)-t)*100)+"%"; } }
@@ -3153,10 +3153,15 @@ window.LOOK = (function(){
     const img=$("phZImg"), {w, h}=phNat(), band=kind=>{ const hf=phHalf(kind), v=phSel[kind]; return [Math.max(0, Math.floor((v-hf)*h)), Math.min(h, Math.ceil((v+hf)*h))]; };
     let parts=[band("h"), band("r")].sort((a,b)=>a[0]-b[0]);
     if(parts[1][0] <= parts[0][1]) parts=[[parts[0][0], Math.max(parts[0][1], parts[1][1])]];   // полосы рядом — одна общая
-    const k=Math.min(2, 2000/w), gap=parts.length>1 ? 6 : 0, ch=parts.reduce((s,p)=>s+(p[1]-p[0])*k, 0)+gap;
+    const k=Math.min(3, 2400/w), gap=parts.length>1 ? 6 : 0, ch=parts.reduce((s,p)=>s+(p[1]-p[0])*k, 0)+gap;
     const c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(ch);
     const g=c.getContext("2d"); g.fillStyle="#999"; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality="high";
     let y0=0; for(const p of parts){ const ph=(p[1]-p[0])*k; g.drawImage(img, 0, p[0], w, p[1]-p[0], 0, y0, c.width, ph); y0+=ph+gap; }
+    // серый и контраст: мелкие цифры читаются чётче, цветные заливки не мешают
+    try{ const id=g.getImageData(0,0,c.width,c.height), a=id.data; let lo=255, hi=0;
+      for(let i=0;i<a.length;i+=4){ const v=a[i]*.3+a[i+1]*.59+a[i+2]*.11; a[i]=v; if(v<lo) lo=v; if(v>hi) hi=v; }
+      const sc=255/Math.max(1, hi-lo); for(let i=0;i<a.length;i+=4){ const v=Math.max(0, Math.min(255, (a[i]-lo)*sc)); a[i]=a[i+1]=a[i+2]=v; }
+      g.putImageData(id,0,0); }catch(e){}
     const data=c.toDataURL("image/jpeg", 0.92);
     $("phImg").src=data; $("phImg").dataset.url=data; $("phImg").dataset.crop="1";
     phZClose(); $("phStart").hidden=false; phRun();
