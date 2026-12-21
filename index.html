@@ -1740,6 +1740,7 @@ window.LOOK = (function(){
   let view = {y: now.getFullYear(), m: now.getMonth()};
   let brush = "w";
   let months = {};   // "2026-10" -> {"1":"w","2":"o",...}
+  let srm = {};      // смены старшего механика — отдельный календарь той же формы; хранится в том же документе месяца (поле sen)
   let pts = {};      // "2026-10" -> {"2":22,...} баллы за смену
   let totals = {};   // "2026-10" -> {pts:343, upTo:"2026-10-15"} общее за период премии, введённое вручную
   let sel = null;    // день, для которого открыт ввод баллов
@@ -1884,7 +1885,7 @@ window.LOOK = (function(){
   const norm = days => { const o={}; for(const d in (days||{})){ const v=days[d]; if(v===true) o[d]="w"; else if(T[v]) o[d]=v; } return o; };
   // ===== Расчёт денег и баллов — общий с ботом, в файле calc.js (там же проверки) =====
   const SC = window.SmenyCalc;
-  const calcData = () => ({months, points: pts, totals, settings});
+  const calcData = () => ({months, points: pts, totals, settings, sen: srm});
   const nowParts = () => { const t=new Date(); return {y:t.getFullYear(), m:t.getMonth(), d:t.getDate(), hm:t.getHours()*60+t.getMinutes()}; };
   const stOpts = () => SC.opts(settings);
   const pay = t => SC.pay(stOpts(), t);
@@ -2002,6 +2003,7 @@ window.LOOK = (function(){
     if(c.cnt.s) parts.push(c.cnt.s+" больн.");
     if(c.cnt.a) parts.push(c.cnt.a+" прогул"+(c.cnt.a===1?"":c.cnt.a<5?"а":"ов"));
     if(c.cnt.l) parts.push(c.cnt.l+" опозд.");
+    if(c.senCnt) parts.push(c.senCnt+" старш.");
     // Парт-тайм добавляется к заработку, если так выбрано в его настройках
     const ptM = (settings.pt && settings.pt.inMoney) ? SC.ptMonth(dayx, y, m).sum : 0;
     if(ptM) parts.push("парт-тайм "+fmt(ptM));
@@ -2018,12 +2020,12 @@ window.LOOK = (function(){
     TYPES.forEach(t=>{
       const n = c.cnt[t.k]; if(!n && t.k!=="w") return;
       if(t.k==="o"){ row(t.plural+": "+dayz(n), "—", null, t.k); return; }
-      // оплата по дням: с даты повышения смены идут по ставке старшего
       const st0=stOpts(), dm=months[key(y,m)]||{}, ps=[];
       for(const d in dm) if(SC.tpOn(dm[d], y, m, d)===t.k) ps.push(SC.payOn(st0, t.k, y, m, d));
       const sum=ps.reduce((a,b)=>a+b,0), same=ps.every(v=>v===ps[0]), p = ps.length ? ps[0] : pay(t.k);
       row(t.plural+": "+n+(!sum && !p ? " (без оплаты)" : same ? " × "+fmt(p) : ""), fmt(ps.length ? sum : n*p), null, t.k);
     });
+    if(c.senCnt){ const sr=stOpts().sen.rate; row("Смены старшего механика: "+c.senCnt+(Math.abs(c.senPay-c.senCnt*sr)<0.5 ? " × "+fmt(sr) : ""), fmt(c.senPay)); }
     const per0 = "21 "+GEN[c.pm]+" – 20 "+GEN[m];
     if(!c.senDays) row("Премия "+pctTxt(c.bonusPct)+": "+per0+", "+shifts(c.bonusDays)+" × "+fmt(settings.rate)+" × "+pctTxt(c.bonusPct), fmt(c.bonus));
     else {
@@ -2259,6 +2261,7 @@ window.LOOK = (function(){
     pending[k] = false; busy[k] = true;
     const body = {days: Object.assign({}, months[k]||{}), points: Object.assign({}, pts[k]||{})};
     if(totals[k]) body.total = Object.assign({}, totals[k]);
+    if(srm[k] && Object.keys(srm[k]).length) body.sen = Object.assign({}, srm[k]);
     try{
       const json = JSON.stringify(body);
       try{ localStorage.setItem("salary:"+k, json); }catch(e){}
@@ -2448,7 +2451,8 @@ window.LOOK = (function(){
     // Общее количество баллов: только с числом и датой «по число» — испорченная запись давала NaN и нулевую премию
     const ts={}; for(const [k,t] of Object.entries(objOr(j.totals))) if(/^\d{4}-\d{2}$/.test(k) && t && typeof t==="object" && isFinite(+t.pts) && t.pts!==null && t.pts!=="" && /^\d{4}-\d{2}-\d{2}$/.test(t.upTo)){
       ts[k]={pts:+t.pts, upTo:t.upTo}; if(t.dp!=null && isFinite(+t.dp)) ts[k].dp=+t.dp; if(t.fx) ts[k].fx=1; }
-    imported={months:ms, points:ps, totals:ts, settings:objOr(j.settings), days:j.days?objOr(j.days):null, pays:j.pays?objOr(j.pays):null, catalog:Array.isArray(j.catalog)?j.catalog:null};
+    const ss={}; for(const k in objOr(j.sen)) if(/^\d{4}-\d{2}$/.test(k)) ss[k]=norm(j.sen[k]);
+    imported={months:ms, points:ps, totals:ts, sen:ss, settings:objOr(j.settings), days:j.days?objOr(j.days):null, pays:j.pays?objOr(j.pays):null, catalog:Array.isArray(j.catalog)?j.catalog:null};
     $("importInfo").textContent = src+": "+Object.keys(ms).length+" мес. Текущие отметки за эти месяцы заменятся.";
     $("importConfirm").hidden=false; bmsg("");
     $("importConfirm").scrollIntoView({block:"center"});
@@ -2460,7 +2464,7 @@ window.LOOK = (function(){
   });
 
   // Перенос кодом: работает между Telegram, Safari и иконкой на экране «Домой»
-  const exportData = () => ({app:"salary-calendar", version:2, exportedAt:new Date().toISOString(), settings, months, points:pts, totals, days:dayx, pays, catalog});
+  const exportData = () => ({app:"salary-calendar", version:2, exportedAt:new Date().toISOString(), settings, months, points:pts, totals, days:dayx, pays, catalog, sen:srm});
   const toCode = o => "SMENY1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   // Устойчиво к пробелам, переносам, лишним символам и к коду, вставленному дважды
   function fromCode(text){
@@ -2504,6 +2508,7 @@ window.LOOK = (function(){
   $("importYes").onclick = async ()=>{
     if(!imported) return; $("importConfirm").hidden=true;
     for(const k in imported.months){ months[k]=imported.months[k]; pts[k]=imported.points[k]||{}; if(imported.totals[k]) totals[k]=imported.totals[k]; else delete totals[k]; pending[k]=true; }
+    for(const k in imported.sen){ srm[k]=imported.sen[k]; if(!months[k]) months[k]={}; pending[k]=true; }
     if(imported.settings){ applySettings(imported.settings); setPending=true; }
     if(imported.days) for(const id in imported.days){ if(/^\d{4}-\d{2}-\d{2}$/.test(id)){ const D=cleanDay(imported.days[id]); if(D){ dayx[id]=D; saveX("d", id, D); } } }
     if(imported.pays) for(const k in imported.pays){ if(PAY_KEY.test(k)){ const L=arrOr(imported.pays[k]).filter(p=>p && typeof p==="object" && isFinite(+p.a) && p.a!==null && p.a!==""); if(L.length){ pays[k]=L; saveX("p", k, pays[k]); } /* пусто или испорчено — уже внесённые выплаты не трогаем */ } }
@@ -2561,7 +2566,7 @@ window.LOOK = (function(){
       for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
         // Каждая запись читается отдельно: одна испорченная не мешает загрузить остальные
         try{
-          if(/^salary:\d{4}-\d{2}$/.test(k)) { const j=objOr(JSON.parse(localStorage.getItem(k))); months[k.slice(7)] = norm(j.days); pts[k.slice(7)] = cleanPts(j.points); if(j.total) totals[k.slice(7)] = j.total; }
+          if(/^salary:\d{4}-\d{2}$/.test(k)) { const j=objOr(JSON.parse(localStorage.getItem(k))); months[k.slice(7)] = norm(j.days); pts[k.slice(7)] = cleanPts(j.points); if(j.total) totals[k.slice(7)] = j.total; if(j.sen) srm[k.slice(7)] = norm(j.sen); }
           else if(/^salary:d:\d{4}-\d{2}-\d{2}$/.test(k)) { const D=cleanDay(JSON.parse(localStorage.getItem(k))); if(D) dayx[k.slice(9)] = D; }
           else if(/^salary:p:\d{4}-\d{2}$/.test(k)) pays[k.slice(9)] = arrOr(JSON.parse(localStorage.getItem(k)));
           else if(k==="salary:cat:list") catalog = arrOr(JSON.parse(localStorage.getItem(k)));
@@ -4014,40 +4019,39 @@ window.LOOK = (function(){
       pv.onclick=()=>{ srView = m===0 ? {y:y-1,m:11} : {y, m:m-1}; renderSr(); };
       nx.onclick=()=>{ srView = m===11 ? {y:y+1,m:0} : {y, m:m+1}; renderSr(); };
       nav.append(pv, nx); mh.append(el("h2","", MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)+" "+y), nav); S.appendChild(mh);
-      const c=calc(y,m), net=SC.payCfg(settings).ndfl, dm=months[key(y,m)]||{};
-      // заработок только за дни старшего (с даты повышения): ставка старшего; премия старшего — c.senBonus
-      let sBase=0, sCnt=0; for(const dd in dm){ const tt=SC.tpOn(dm[dd], y, m, +dd); if(tt && tt!=="o" && senDay(y,m,+dd)){ const pv0=SC.payOn(st, tt, y, m, +dd); if(pv0){ sBase+=pv0; if(isShift(tt)||tt==="l") sCnt++; } } }
+      // Свой календарь старшего (srm) — отдельно от смен механика; деньги за месяц складываются
+      const c=calc(y,m), net=SC.payCfg(settings).ndfl, sdays=srm[key(y,m)]||{}, sBase=c.senPay, sCnt=c.senCnt, sPay=t=>SC.pay(st.senSt, t);
       // Итог месяца — бирюзовая карточка
       const hero=el("div","pt-hero"), hr=el("div","pt-row");
       hr.append(el("span","pt-hl","Заработано за месяц"+(net ? " на руки" : "")), el("span","pt-hb", shifts(sCnt)));
       // только заработок старшего: ставка за его смены + премия старшего; всё, что до повышения, сюда не идёт
       hero.append(hr, el("div","pt-hs num", fmtFull(netv(sBase+c.senBonus))), el("span","pt-hl", "оклад "+fmtFull(netv(sBase))+" + премия "+fmtFull(netv(c.senBonus))));
+      if(c.total-sBase-c.senBonus>0.5) hero.append(el("span","pt-hl", "вместе со сменами механика: "+fmtFull(netv(c.total))));
       S.appendChild(hero);
       // Сегодня
-      if(isCur && senDay(y,m,now.getDate())){
-        const t0=new Date(now.getFullYear(), now.getMonth(), now.getDate()), tt=typeOn(t0), card=el("div","pt-card");
-        const sd=senDay(y,m,now.getDate()), pd=SC.payOn(st, tt||"w", y, m, now.getDate()), pr=inBonus(tt||"w") && sd ? sen.pct : 0;
+      if(isCur){
+        const tt=SC.tpOn(sdays[now.getDate()], y, m, now.getDate()), card=el("div","pt-card");
+        const sd=true, pd=sPay(tt||"w"), pr=inBonus(tt||"w") ? sen.pct : 0;
         const h=el("div","pt-row"); h.append(el("span","pt-lbl","Сегодня, "+now.getDate()+" "+GEN[m]), el("b","pt-sum", isShift(tt)||tt==="l" ? fmtFull(netv(pd*(1+pr/100))) : "—"));
-        card.append(h, el("p","pt-sub", isShift(tt) ? (sd ? "смена · "+fmtFull(pd)+" + премия "+pctTxt(pr) : "смена механика") : tt==="l" ? "опоздание · оклад без премии" : tt ? T[tt].name.toLowerCase() : "день не отмечен — отметьте в календаре"));
+        card.append(h, el("p","pt-sub", isShift(tt) ? (sd ? "смена · "+fmtFull(pd)+" + премия "+pctTxt(pr) : "смена механика") : tt==="l" ? "опоздание · оклад без премии" : tt ? T[tt].name.toLowerCase() : "смены старшего сегодня нет — отметьте в календаре ниже"));
         S.appendChild(card);
       }
       // Календарь месяца: сколько приносит каждая смена
       const sc=el("div","pt-card"); sc.appendChild(el("span","pt-lbl","Смены"));
       const sun = firstCol(2023,0)===0, L = sun ? ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
       const g=el("div","pt-grid"); L.forEach(x=>g.appendChild(el("span","pt-dow",x)));
-      const first=firstCol(y,m), dim=new Date(y,m+1,0).getDate(), days=months[key(y,m)]||{};
+      const first=firstCol(y,m), dim=new Date(y,m+1,0).getDate(), days=sdays;
       for(let i=0;i<first;i++) g.appendChild(el("span","pt-d pad"));
       for(let d=1; d<=dim; d++){
-        const t=SC.tpOn(days[d], y, m, d), paid = t && t!=="o" ? SC.payOn(st, t, y, m, d) : 0, sd=senDay(y,m,d);
-        const a = paid && sd ? paid*(1+(inBonus(t) ? sen.pct/100 : 0)) : 0;
+        const t=SC.tpOn(days[d], y, m, d), paid = t && t!=="o" ? sPay(t) : 0;
+        const a = paid ? paid*(1+(inBonus(t) ? sen.pct/100 : 0)) : 0;
         const b=el("button","pt-d"+(a ? " has" : "")+(isCur && d===now.getDate() ? " today" : "")); b.type="button";
         b.appendChild(el("span","dn", String(d))); if(a) b.appendChild(el("i","", ptK(Math.round(netv(a))))); else if(t) b.appendChild(el("i","", T[t].name.slice(0,3).toLowerCase()));
         b.setAttribute("aria-label", d+" "+GEN[m]+(t ? ", "+T[t].name.toLowerCase() : "")+(a ? ", "+Math.round(netv(a))+" рублей" : ""));
         // Нажатие: пусто → смена → выходной → пусто
-        b.onclick=()=>{ const k=key(y,m), dd=Object.assign({}, months[k]||{}), cur=dd[d];
+        b.onclick=()=>{ const k=key(y,m), dd=Object.assign({}, srm[k]||{}), cur=dd[d];
           if(!cur){ dd[d]="w"; sfx.mark("w"); } else if(cur==="w"){ dd[d]="o"; sfx.mark("o"); } else { delete dd[d]; sfx.unmark(); }
-          if(!isShift(dd[d]) && pts[k] && pts[k][d]!=null){ pts[k]=Object.assign({},pts[k]); delete pts[k][d]; }
-          months[k]=dd; render(); scheduleSave(k); const sy=$("srScreen").scrollTop, wy=window.scrollY; renderSr(); $("srScreen").scrollTop=sy; window.scrollTo(0,wy); };
+          srm[k]=dd; if(!months[k]) months[k]={}; render(); scheduleSave(k); const sy=$("srScreen").scrollTop, wy=window.scrollY; renderSr(); $("srScreen").scrollTop=sy; window.scrollTo(0,wy); };
         g.appendChild(b);
       }
       sc.append(g, el("p","pt-sub","Нажмите на день: смена → выходной → пусто. В клетке — сколько приносит смена с премией."));
@@ -4435,7 +4439,7 @@ window.LOOK = (function(){
     // отменить ещё не записанные сохранения — иначе они вернут удалённое обратно
     for(const t in xTimers){ clearTimeout(xTimers[t]); delete xTimers[t]; } for(const t in xJobs) delete xJobs[t];
     for(const k in timers) clearTimeout(timers[k]); for(const k in pending) pending[k]=false;
-    months={}; pts={}; totals={}; dayx={}; pays={}; catalog=[];
+    months={}; pts={}; totals={}; dayx={}; pays={}; catalog=[]; srm={};
     try{ const rm=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(/^salary:(\d{4}-\d{2}$|d:|p:|cat:list)/.test(k)) rm.push(k); } rm.forEach(k=>localStorage.removeItem(k)); }catch(e){}
     if(cloud){ try{ const ks=(await ckeys()).filter(k=>/^(m_|d_|p_)|^cat_list$/.test(k)); for(const k of ks) await cremove(k); }catch(e){} }
     if(notifOn) syncServer(true);
@@ -4539,7 +4543,7 @@ window.LOOK = (function(){
     const ack = pendingAck;
     try{
       const r = await fetch(API_URL.replace(/\/$/,"")+"/sync", {method:"POST", headers:{"Content-Type":"application/json"}, keepalive: !!bg,
-        body: JSON.stringify({initData: tg.initData, enabled, appUrl: location.origin+location.pathname, data:{settings, months, points:pts, totals, days:dayx, pays}, inboxAck: ack||undefined})});
+        body: JSON.stringify({initData: tg.initData, enabled, appUrl: location.origin+location.pathname, data:{settings, months, points:pts, totals, days:dayx, pays, sen:srm}, inboxAck: ack||undefined})});
       const j = await r.json().catch(()=>({}));
       if(r.ok && j.ok){ if(!j.throttled && pendingAck===ack) pendingAck=0; } else syncDirty=true;
       return !!(r.ok && j.ok);
@@ -4631,7 +4635,7 @@ window.LOOK = (function(){
             const v = vals[k]; if(!v) continue;
             let j; try{ j = JSON.parse(v); }catch(e){ reportBad(k); continue; }
             if(k==="settings"){ applySettings(objOr(j)); try{ localStorage.setItem("salary:settings", v); }catch(e){} }
-            else { j=objOr(j); const mk=k.slice(2); months[mk]=norm(j.days); pts[mk]=cleanPts(j.points); if(j.total) totals[mk]=j.total; else delete totals[mk]; try{ localStorage.setItem("salary:"+mk, v); }catch(e){} }
+            else { j=objOr(j); const mk=k.slice(2); months[mk]=norm(j.days); pts[mk]=cleanPts(j.points); if(j.total) totals[mk]=j.total; else delete totals[mk]; if(j.sen) srm[mk]=norm(j.sen); else delete srm[mk]; try{ localStorage.setItem("salary:"+mk, v); }catch(e){} }
           }
           render(); status("Данные загружены из Telegram");
         } else if(Object.values(months).some(m=>Object.keys(m||{}).length)){
