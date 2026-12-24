@@ -379,9 +379,10 @@ async function sendFile(env, chatId, name, text, caption) {
 // Копия в формате «Скачать копию» из календаря — её можно загрузить через «Восстановить из файла»
 async function sendBackup(env, u, today) {
   const d = u.data || {};
-  const body = { app: "salary-calendar", version: 2, exportedAt: new Date().toISOString(), settings: d.settings || {}, months: d.months || {}, points: d.points || {}, totals: d.totals || {}, days: d.days || {}, pays: d.pays || {} };
+  const body = { app: "salary-calendar", version: 2, exportedAt: new Date().toISOString(), settings: d.settings || {}, months: d.months || {}, points: d.points || {}, totals: d.totals || {}, days: d.days || {}, pays: d.pays || {}, sen: d.sen || {} };
   const name = "смены-" + dayId(today) + ".json";
-  const nm = Object.keys(body.months).filter(k => Object.keys(body.months[k] || {}).length).length;
+  // месяцы с отметками механика или старшего (у старшего — свой календарь sen)
+  const nm = new Set([body.months, body.sen].flatMap(M => Object.keys(M).filter(k => Object.keys(M[k] || {}).length))).size;
   return sendFile(env, u.id, name, JSON.stringify(body),
     "💾 <b>Копия данных «Смен»</b> на " + dd(today) + " · месяцев: " + nm + "\nЧтобы восстановить: календарь → «Настройки» → «Синхронизация и копии» → «Восстановить из файла».");
 }
