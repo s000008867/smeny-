@@ -2653,7 +2653,8 @@ window.LOOK = (function(){
     for(const mm of M){
       if(!hasMonth(y,mm)) continue;
       const c = calc(y, mm); total += c.total;
-      if(c.bonusPct!=null && c.cnt){ pctSum += c.bonusPct; pctN++; }
+      const pc = !c.bonusDays && c.senDays ? c.senPct : c.bonusPct;   // премия только от смен старшего — его процент
+      if(pc!=null && c.cnt){ pctSum += pc; pctN++; }
       const P = pts[key(y,mm)]||{}, D = months[key(y,mm)]||{};
       for(let d=1; d<=31; d++) if(isShift(D[d]) && P[d]!=null && isFinite(+P[d])) line.push(+P[d]);
     }
@@ -3280,7 +3281,9 @@ window.LOOK = (function(){
   // ======== Общие помощники ========
   const esc = t => String(t==null?"":t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const WDF = ["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
-  const hasMonth = (y,m) => Object.values(months[key(y,m)]||{}).some(t=>isShift(t));
+  // смены старшего — в своём календаре (srm); без условий старшего они не считаются
+  const senMarks = (y,m) => stOpts().sen ? srm[key(y,m)]||{} : {};
+  const hasMonth = (y,m) => [months[key(y,m)]||{}, senMarks(y,m)].some(M=>Object.values(M).some(t=>isShift(t)));
   function confetti(box){
     const cols=["var(--accent)","var(--hot)","var(--extra)","var(--mid)","var(--sick)"], wrap=el("div","confetti");
     for(let i=0;i<46;i++){ const c=el("i"); c.style.left=(Math.random()*100)+"%"; c.style.background=cols[i%cols.length];
@@ -3668,7 +3671,7 @@ window.LOOK = (function(){
   const netv = v => SC.netv(settings, v);
   const dimOf = (y,m) => new Date(y,m+1,0).getDate();
   const Cap1 = t => t ? t[0].toUpperCase()+t.slice(1) : t;
-  const hasMarks = (y,m) => Object.keys(months[key(y,m)]||{}).length>0;
+  const hasMarks = (y,m) => Object.keys(months[key(y,m)]||{}).length>0 || Object.keys(senMarks(y,m)).length>0;
   // Аванс: фиксированная сумма или оплата смен с 1 по 15; зарплата: всё за месяц минус аванс (calc.js)
   const advFor = (y,m) => SC.advance(calcData(), y, m);
   const salFor = (y,m) => SC.salary(calcData(), y, m, nowParts());
