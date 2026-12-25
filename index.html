@@ -4420,13 +4420,16 @@ window.LOOK = (function(){
     msgEl.textContent="Файл сохранён: "+name;
   }
   function csvText(){
-    const WD2=["вс","пн","вт","ср","чт","пт","сб"], rows=[["Дата","День недели","Отметка","Баллы","Оплата, ₽","Заметка"]], keys=Object.keys(months).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
-    for(const k of keys){ const [yy,mm]=k.split("-").map(Number), D=months[k]||{}, P=pts[k]||{};
-      for(let d=1; d<=dimOf(yy,mm-1); d++){ const t=D[d], note=(dayx[ds(yy,mm-1,d)]||{}).note||""; if(!t && !note) continue;
-        rows.push([String(d).padStart(2,"0")+"."+String(mm).padStart(2,"0")+"."+yy, WD2[new Date(yy,mm-1,d).getDay()], t ? T[t].name : "", P[d]!=null && isShift(t) ? String(P[d]).replace(".",",") : "", t ? Math.round(pay(t)) : "", note]); } }
-    rows.push([]); rows.push(["Месяц","Смен","Доп. смен","Опозданий","Средний балл за период","Премия, %","Премия, ₽","Итого, ₽"]);
-    for(const k of keys){ const [yy,mm]=k.split("-").map(Number); if(!Object.keys(months[k]||{}).length) continue; const c=calc(yy,mm-1);
-      rows.push([Cap1(MONTHS[mm-1])+" "+yy, c.cnt.w, c.cnt.x, c.cnt.l, c.avgP!=null ? f1(c.avgP) : "", f1(c.bonusPct), Math.round(c.bonus), Math.round(c.total)]); }
+    const WD2=["вс","пн","вт","ср","чт","пт","сб"], rows=[["Дата","День недели","Отметка","Баллы","Оплата, ₽","Заметка"]], so=stOpts(), sm=so.sen ? srm : {},
+      keys=[...new Set([...Object.keys(months), ...Object.keys(sm)])].filter(k=>/^\d{4}-\d{2}$/.test(k)).sort(), anySen=keys.some(k=>Object.keys(sm[k]||{}).length);
+    for(const k of keys){ const [yy,mm]=k.split("-").map(Number), D=months[k]||{}, P=pts[k]||{}, SD=sm[k]||{};
+      for(let d=1; d<=dimOf(yy,mm-1); d++){ const t=D[d], note=(dayx[ds(yy,mm-1,d)]||{}).note||"";
+        if(t || note) rows.push([String(d).padStart(2,"0")+"."+String(mm).padStart(2,"0")+"."+yy, WD2[new Date(yy,mm-1,d).getDay()], t ? T[t].name : "", P[d]!=null && isShift(t) ? String(P[d]).replace(".",",") : "", t ? Math.round(pay(t)) : "", note]);
+        const s=SC.tpOn(SD[d], yy, mm-1, d);   // смена старшего — отдельной строкой: это другая должность
+        if(s) rows.push([String(d).padStart(2,"0")+"."+String(mm).padStart(2,"0")+"."+yy, WD2[new Date(yy,mm-1,d).getDay()], "Старший: "+T[s].name.toLowerCase(), "", Math.round(SC.pay(so.senSt, s)), ""]); } }
+    rows.push([]); rows.push(["Месяц","Смен","Доп. смен","Опозданий","Средний балл за период","Премия, %","Премия, ₽","Итого, ₽"].concat(anySen ? ["Смен старшего"] : []));
+    for(const k of keys){ const [yy,mm]=k.split("-").map(Number); if(!hasMarks(yy,mm-1)) continue; const c=calc(yy,mm-1);
+      rows.push([Cap1(MONTHS[mm-1])+" "+yy, c.cnt.w, c.cnt.x, c.cnt.l, c.avgP!=null ? f1(c.avgP) : "", f1(!c.bonusDays && c.senDays ? c.senPct : c.bonusPct), Math.round(c.bonus), Math.round(c.total)].concat(anySen ? [c.senCnt] : [])); }
     const q=v=>{ const t=String(v==null ? "" : v); return /[;"\n\r]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
     return "﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
   }
